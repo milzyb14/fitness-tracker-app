@@ -13,12 +13,14 @@
     "frames": "node tools/frames.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
