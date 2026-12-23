@@ -73,3 +73,14 @@ test('animations play in airplane mode', async ({ page, context }) => {
   await page.clock.runFor(1200)
   expect(await pose(page)).not.toBe(before)
 })
+
+for (const [width, height] of [[375, 667], [375, 812], [573, 711], [1280, 720]]) {
+  test(`the whole figure is visible above the buttons at ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await start(page, dayOf(1, 0))
+    const figure = (await page.locator('main .figure').boundingBox())!
+    const dock = (await page.locator('.dock').boundingBox())!
+    expect(figure.y + figure.height).toBeLessThanOrEqual(dock.y)
+    await page.screenshot({ path: `test-results/screens/fit-${width}x${height}.png` })
+  })
+}
