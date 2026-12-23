@@ -15,5 +15,12 @@ export default defineConfig({
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
   ],
   // Tests the production build, because the offline service worker only exists there.
-  webServer: { command: 'npm run build && npm run preview', url: 'http://localhost:4173', reuseExistingServer: false },
+  webServer: [
+    { command: 'node tests/support/fake-supabase.ts', port: 54399, reuseExistingServer: false },
+    {
+      command: 'npm run build && npm run preview', url: 'http://localhost:4173', reuseExistingServer: false,
+      // Set here so tests always use the stand-in, never the real account in .env.local.
+      env: { VITE_SUPABASE_URL: 'http://localhost:54399', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test' },
+    },
+  ],
 })

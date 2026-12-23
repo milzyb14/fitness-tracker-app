@@ -100,7 +100,7 @@ function Edit({ video, onSave, onCancel }: { video?: Video; onSave: (v: Video) =
     void onSave({ id, start: from, end: to })
   }
   return (
-    <form className="video-edit" onSubmit={submit}>
+    <form className="stack" onSubmit={submit}>
       <label className="field">YouTube link
         <input type="url" inputMode="url" value={link} onFocus={(e) => e.target.select()} onChange={(e) => setLink(e.target.value)} />
       </label>

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import { SignedOutBanner } from './components/SyncCard'
 import { RestBar } from './components/RestBar'
 import { useRoute } from './lib/hooks'
+import { startSync } from './sync/client'
 import { Library } from './screens/Library'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { Today } from './screens/Today'
@@ -12,6 +14,7 @@ export function App() {
   const [error, setError] = useState('')
   const { needRefresh: [updateReady], updateServiceWorker } = useRegisterSW()
 
+  useEffect(startSync, [])
   useEffect(() => {
     // Ask the browser not to clear our data when the phone runs low on space.
     void navigator.storage?.persist?.()
@@ -27,6 +30,7 @@ export function App() {
       {updateReady && !inWorkout && (
         <div className="banner">A new version is ready.<button onClick={() => void updateServiceWorker(true)}>Update</button></div>
       )}
+      {!inWorkout && <SignedOutBanner />}
       {inWorkout ? <Workout key={id} id={id} /> : screen === 'settings' ? <SettingsScreen /> : screen === 'library' ? <Library openId={id} /> : <Today />}
       {!inWorkout && (
         <div className="bottom">

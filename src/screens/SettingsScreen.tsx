@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { NumberField } from '../components/NumberField'
+import { SyncCard } from '../components/SyncCard'
 import { saveSettings } from '../db/actions'
 import { db, type Settings } from '../db/db'
 import { addDays, daysBetween, formatDay, weekdayOf } from '../lib/dates'
@@ -12,6 +13,7 @@ export function SettingsScreen() {
   return (
     <main>
       <header className="page-head"><h1>Settings</h1></header>
+      <SyncCard />
       <StartDate settings={settings} />
       <Dumbbells settings={settings} />
       <section className="card">
