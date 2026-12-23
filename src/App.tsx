@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { RestBar } from './components/RestBar'
 import { useRoute } from './lib/hooks'
+import { Library } from './screens/Library'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { Today } from './screens/Today'
 import { Workout } from './screens/Workout'
@@ -26,12 +27,13 @@ export function App() {
       {updateReady && !inWorkout && (
         <div className="banner">A new version is ready.<button onClick={() => void updateServiceWorker(true)}>Update</button></div>
       )}
-      {inWorkout ? <Workout key={id} id={id} /> : screen === 'settings' ? <SettingsScreen /> : <Today />}
+      {inWorkout ? <Workout key={id} id={id} /> : screen === 'settings' ? <SettingsScreen /> : screen === 'library' ? <Library openId={id} /> : <Today />}
       {!inWorkout && (
         <div className="bottom">
           <RestBar />
           <nav aria-label="Main">
-            <a href="#/today" aria-current={screen !== 'settings' ? 'page' : undefined}>Today</a>
+            <a href="#/today" aria-current={screen !== 'settings' && screen !== 'library' ? 'page' : undefined}>Today</a>
+            <a href="#/library" aria-current={screen === 'library' ? 'page' : undefined}>Exercises</a>
             <a href="#/settings" aria-current={screen === 'settings' ? 'page' : undefined}>Settings</a>
           </nav>
         </div>

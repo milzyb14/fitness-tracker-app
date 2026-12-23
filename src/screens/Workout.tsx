@@ -2,6 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { CardioCard } from '../components/CardioCard'
 import { FormAnimation, hasAnimation } from '../components/FormAnimation'
+import { Cues, Guide, GuideSheet } from '../components/Guide'
+import { NoteField } from '../components/NoteField'
 import { RestBar } from '../components/RestBar'
 import { kindName, SetEditor } from '../components/SetEditor'
 import { Sheet } from '../components/Sheet'
@@ -14,7 +16,7 @@ import { unlockSound } from '../lib/alert'
 import { formatDay } from '../lib/dates'
 import { go, useWakeLock } from '../lib/hooks'
 import { suggest } from '../lib/suggest'
-import { EXERCISES, getExercise } from '../program/exercises'
+import { getExercise, searchExercises } from '../program/exercises'
 import { formatTarget, weekLabel } from '../program/schedule'
 
 interface Data {
@@ -225,59 +227,12 @@ function EditSetSheet({ set, settings, onClose }: { set: SetRow; settings: Setti
   )
 }
 
-function Cues({ exerciseId }: { exerciseId: string }) {
-  const e = getExercise(exerciseId)
-  return (
-    <dl className="cues">
-      <dt>Set up</dt><dd>{e.setup}</dd>
-      <dt>Move</dt><dd>{e.movement}</dd>
-      <dt className="avoid">Avoid</dt><dd>{e.avoid}</dd>
-    </dl>
-  )
-}
-
-function GuideSheet({ exerciseId, onClose }: { exerciseId: string; onClose: () => void }) {
-  return <Sheet title={getExercise(exerciseId).name} onClose={onClose}><Guide exerciseId={exerciseId} /></Sheet>
-}
-
-/** Exercises that aren't lifted up and lowered down. */
-const RHYTHM: Record<string, [tempo: string, breathe: string]> = {
-  plank: ['Hold still for the whole time', 'Slow and steady, never hold your breath'],
-  'ball-twist': ['Slow and even, side to side', 'Out as you turn, in through the middle'],
-}
-
-function Guide({ exerciseId }: { exerciseId: string }) {
-  const { muscles } = getExercise(exerciseId)
-  const [tempo, breathe] = RHYTHM[exerciseId] ?? ['About 1 second up, 2–3 seconds down', 'Out on the effort, in on the way down']
-  return (
-    <>
-      <FormAnimation exerciseId={exerciseId} controls />
-      <Cues exerciseId={exerciseId} />
-      <dl className="cues">
-        <dt>Feel it</dt><dd>{muscles[0]}{muscles.length > 1 && `, helped by ${muscles.slice(1).join(' and ').toLowerCase()}`}</dd>
-        <dt>Tempo</dt><dd>{tempo}</dd>
-        <dt>Breathe</dt><dd>{breathe}</dd>
-      </dl>
-    </>
-  )
-}
-
-/** Saves on every keystroke, so closing the app mid-sentence loses nothing. */
-function NoteField({ label, value, onSave }: { label: string; value: string; onSave: (v: string) => Promise<unknown> }) {
-  const [text, setText] = useState(value)
-  return (
-    <label className="note-field">{label}
-      <textarea rows={2} value={text} onChange={(e) => { setText(e.target.value); void onSave(e.target.value) }} />
-    </label>
-  )
-}
-
 function SwapSheet({ se, session, onClose }: { se: SessionExercise; session: Session; onClose: () => void }) {
   const [query, setQuery] = useState('')
   const planned = getExercise(se.plannedExerciseId)
   const shared = (muscles: string[]) => muscles.filter((m) => planned.muscles.includes(m)).length + (muscles[0] === planned.muscles[0] ? 2 : 0)
-  const options = [...EXERCISES.values()]
-    .filter((e) => e.id !== se.exerciseId && `${e.name} ${e.muscles.join(' ')}`.toLowerCase().includes(query.trim().toLowerCase()))
+  const options = searchExercises(query)
+    .filter((e) => e.id !== se.exerciseId)
     .sort((a, b) => shared(b.muscles) - shared(a.muscles))
   return (
     <Sheet title="Swap exercise" onClose={onClose}>

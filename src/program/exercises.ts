@@ -79,3 +79,9 @@ export function getExercise(id: string): Exercise {
   if (!e) throw new Error(`Unknown exercise: ${id}`)
   return e
 }
+
+/** Matches the name or a muscle. An empty search returns everything, in program order. */
+export function searchExercises(query: string): Exercise[] {
+  const q = query.trim().toLowerCase()
+  return list.filter((e) => `${e.name} ${e.muscles.join(' ')}`.toLowerCase().includes(q))
+}

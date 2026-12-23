@@ -2,7 +2,8 @@ import type { Day } from '../lib/dates'
 import { getExercise } from '../program/exercises'
 import { cardioFor, slotKey, targetFor, type Slot } from '../program/schedule'
 import type { Target } from '../program/types'
-import { db, type Cardio, type Session, type SessionExercise, type SetRow, type Settings } from './db'
+import type { Video } from '../program/videos'
+import { db, type Cardio, type GuideNote, type Session, type SessionExercise, type SetRow, type Settings } from './db'
 
 const stamp = () => ({ id: crypto.randomUUID(), updatedAt: Date.now(), deleted: false })
 const touch = () => ({ updatedAt: Date.now() })
@@ -119,6 +120,13 @@ export async function swapExercise(se: SessionExercise, toId: string, session: S
     exerciseId: toId, target: swapTarget(se.planned, se.plannedExerciseId, toId, session), ...touch(),
   })
 }
+
+/** Changes one part of my guide notes and keeps the rest. */
+const saveGuide = (id: string, change: Partial<Pick<GuideNote, 'cues' | 'video'>>) => db.transaction('rw', db.guides, async () => {
+  await db.guides.put({ cues: '', ...(await db.guides.get(id)), ...change, id, deleted: false, ...touch() })
+})
+export const saveCues = (exerciseId: string, cues: string) => saveGuide(exerciseId, { cues })
+export const saveVideo = (exerciseId: string, video: Video | null) => saveGuide(exerciseId, { video })
 
 export type CardioValues = Pick<Cardio, 'type' | 'minutes' | 'speed' | 'incline' | 'distance' | 'effort' | 'intervals'>
 

@@ -6,12 +6,22 @@ export interface Box { from: V3; to: V3 }
 export interface Slab { a: V3; b: V3 }
 
 /** Turn and tilt of the camera in degrees. Turn 0 is a pure side view; tilt 90 looks straight down. */
-export interface View { turn: number; tilt: number; center: V3; height: number }
+export interface View {
+  name: string
+  turn: number
+  tilt: number
+  center: V3
+  height: number
+  /** Width divided by height. Two views that add up to 1.5 sit side by side; a full 1.5 gets a small second picture instead. */
+  aspect?: number
+  /** Zooms the small picture in on the chest, for cues about the elbows */
+  closeUp?: boolean
+}
 
 export interface Animation {
   view: View
-  /** Optional second camera, for a cue the main view can't show */
-  above?: View
+  /** A second camera, for what the main view can't show */
+  second: View
   /** Marks the angle between the upper arm and the body as the rep reaches the turnaround */
   elbowAngle?: number
   handSpace?: HandSpace
@@ -32,6 +42,8 @@ export interface Animation {
   bodyLine?: boolean
   /** Key moments. `at` runs from 0 (start of the rep) to 1 (the turnaround). */
   keys: (Pose & { at: number })[]
+  /** Only the near leg works, so only it is highlighted */
+  oneLeg?: boolean
   /** Seconds going from 0 to 1, and back again */
   out: number
   back: number

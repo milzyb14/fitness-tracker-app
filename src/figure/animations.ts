@@ -182,8 +182,9 @@ const reverseCrunch = {
 export const ANIMATIONS: Readonly<Record<string, Animation>> = {
   // ---- Monday
   'flat-press': {
-    view: { turn: -26, tilt: 14, center: [22, 62, 0], height: 150 },
-    above: { turn: 0, tilt: 90, center: [8, 60, 0], height: 116 }, elbowAngle: 45,
+    view: { name: 'Side', turn: -26, tilt: 14, center: [22, 62, 0], height: 150 },
+    second: { name: 'Above', turn: 0, tilt: 90, center: [8, 60, 0], height: 116, closeUp: true },
+    elbowAngle: 45,
     dumbbells: 'pair', out: 2.4, back: 1.1, bench: flatBench,
     keys: [
       { at: 0, hands: both([-25, 113.4, 16]), grips: both([0.1, 0, 1]), elbows: both([0.7, -0.35, 0.7]), ...lying },
@@ -193,7 +194,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Elbows about 45° from your body', 'Press up, shoulder blades back'),
   },
   'incline-press': {
-    view: { turn: -20, tilt: 8, center: [8, 72, 0], height: 172 },
+    view: { name: 'Side', turn: -20, tilt: 8, center: [8, 72, 0], height: 172 },
+    second: { name: 'Above', turn: 0, tilt: 90, center: [8, 60, 0], height: 130, closeUp: true },
     dumbbells: 'pair', out: 2.4, back: 1.1, bench: incline.bench, benchAngle: incline.benchAngle,
     keys: [
       { at: 0, hands: both(add(incline.shoulder, [2, 57, 16])), grips: both([0.1, 0, 1]), elbows: both([0.6, -0.5, 0.7]), ...incline.pose },
@@ -203,7 +205,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Lower to your upper chest', 'Press up'),
   },
   'incline-flye': {
-    view: { turn: 48, tilt: 14, center: [2, 71, 0], height: 174 },
+    view: { name: 'Side', turn: 48, tilt: 14, center: [2, 71, 0], height: 206, aspect: 0.8 },
+    second: { name: 'Above', turn: 0, tilt: 90, center: [8, 60, 0], height: 212, aspect: 0.7 },
     dumbbells: 'pair', out: 2.4, back: 1.1, bench: incline.bench,
     keys: [
       { at: 0, hands: both(add(incline.shoulder, [3, 55.4, 13])), ...incline.pose },
@@ -213,8 +216,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Open wide, slight elbow bend', 'Close like a hug'),
   },
   'close-grip-press': {
-    view: { turn: -26, tilt: 14, center: [22, 62, 0], height: 150 },
-    above: { turn: 0, tilt: 90, center: [8, 60, 0], height: 116 },
+    view: { name: 'Side', turn: -26, tilt: 14, center: [22, 62, 0], height: 150 },
+    second: { name: 'Above', turn: 0, tilt: 90, center: [8, 60, 0], height: 116, closeUp: true },
     dumbbells: 'pair', out: 2.4, back: 1.1, bench: flatBench,
     keys: [
       { at: 0, hands: both([-24, 111, 7.5]), ...lying }, { at: 0.5, hands: both([-18, 95, 7.5]), ...lying }, { at: 1, hands: both([-9, 76, 7.5]), ...lying },
@@ -222,7 +225,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Elbows close to your body', 'Press, dumbbells together'),
   },
   'overhead-extension': {
-    view: { turn: -38, tilt: 5, center: [-2, 102, 0], height: 230 },
+    view: { name: 'Side', turn: -38, tilt: 5, center: [-2, 102, 0], height: 230, aspect: 0.75 },
+    second: { name: 'Front', turn: 84, tilt: 6, center: [0, 102, 0], height: 230, aspect: 0.75 },
     dumbbells: 'shared', out: 2.4, back: 1.1,
     keys: [
       { at: 0, hands: both([-1, 193, 6]), grips: both([-0.1, -1, 0]) },
@@ -232,14 +236,16 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Lower behind your head, elbows still', 'Straighten your arms'),
   },
   'single-leg-calf-raise': {
-    view: { turn: 14, tilt: 6, center: [2, 92, 0], height: 214 },
-    dumbbells: 'none', out: 1.1, back: 2.4, wall: { from: [42, 0, -40], to: [48, 190, 40] },
+    view: { name: 'Side', turn: 14, tilt: 6, center: [2, 92, 0], height: 214, aspect: 0.75 },
+    second: { name: 'Back', turn: -84, tilt: 6, center: [0, 92, 0], height: 214, aspect: 0.75 },
+    dumbbells: 'none', oneLeg: true, out: 1.1, back: 2.4, wall: { from: [42, 0, -40], to: [48, 190, 40] },
     keys: keys(5, calf), labels: say('Rise as high as you can', 'Lower slowly'),
   },
 
   // ---- Tuesday
   'one-arm-row': {
-    view: { turn: 14, tilt: 10, center: [-2, 62, 0], height: 158 },
+    view: { name: 'Side', turn: 14, tilt: 10, center: [-2, 62, 0], height: 158, aspect: 0.9 },
+    second: { name: 'Front', turn: 84, tilt: 6, center: [0, 62, 0], height: 158, aspect: 0.6 },
     dumbbells: 'near', out: 1.1, back: 2.4,
     bench: { pads: [{ from: [-52, 38, -29], to: [66, 45, -1] }], legs: [{ from: [-40, 0, -26], to: [-34, 38, -4] }, { from: [48, 0, -26], to: [54, 38, -4] }] },
     keys: [
@@ -248,7 +254,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Pull your elbow toward your hip', 'Lower all the way'),
   },
   'chest-supported-row': {
-    view: { turn: 16, tilt: 10, center: [-14, 58, 0], height: 156 },
+    view: { name: 'Side', turn: 16, tilt: 10, center: [-22, 58, 0], height: 156, aspect: 0.95 },
+    second: { name: 'Front', turn: 84, tilt: 6, center: [0, 58, 0], height: 156, aspect: 0.55 },
     dumbbells: 'pair', out: 1.1, back: 2.4,
     bench: { pads: [{ a: [32, 92.5, 0], b: [-22, 55, 0] }, { from: [-52, 38, -14], to: [-20, 45, 14] }], legs: [post(-36), { from: [8, 0, -11], to: [14, 72, 11] }] },
     keys: [
@@ -257,7 +264,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Squeeze your shoulder blades', 'Chest stays on the bench'),
   },
   pullover: {
-    view: { turn: -30, tilt: 14, center: [-16, 60, 0], height: 160 },
+    view: { name: 'Side', turn: -30, tilt: 14, center: [-16, 70, 0], height: 178 },
+    second: { name: 'Above', turn: 0, tilt: 90, center: [-12, 60, 0], height: 140 },
     dumbbells: 'shared', out: 2.4, back: 1.1,
     bench: { pads: [{ from: [-100, 38, -14], to: [-8, 45, 14] }], legs: [post(-88), post(-20)] },
     keys: [
@@ -268,7 +276,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Lower until you feel a stretch', 'Pull back over your chest'),
   },
   'band-row': {
-    view: { turn: 22, tilt: 12, center: [18, 38, 0], height: 122 },
+    view: { name: 'Side', turn: 22, tilt: 12, center: [18, 38, 0], height: 122 },
+    second: { name: 'Above', turn: 0, tilt: 90, center: [20, 60, 0], height: 112 },
     dumbbells: 'none', band: true, mat: MAT, out: 1.1, back: 2.4,
     keys: [
       { at: 0, hands: both([29, 44, 12]), ...bandRow }, { at: 0.5, hands: both([10, 38, 17]), ...bandRow }, { at: 1, hands: both([-7, 32, 20]), ...bandRow },
@@ -276,19 +285,22 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Pull to your lower ribs', 'Sit tall, return slowly'),
   },
   'standing-curl': {
-    view: { turn: 56, tilt: 6, center: [4, 90, 0], height: 206 },
+    view: { name: 'Side', turn: 16, tilt: 6, center: [4, 90, 0], height: 206, aspect: 0.75 },
+    second: { name: 'Front', turn: 84, tilt: 6, center: [0, 90, 0], height: 206, aspect: 0.75 },
     dumbbells: 'pair', out: 1.1, back: 2.4,
     keys: keys(9, (p) => ({ pelvis: [0, 93, 0], lean: 1, head: 0, ...stand, ...curl([0.8, 139, 19], 8, 142)(p), grips: both(ACROSS) })),
     labels: say('Elbows stay by your sides', 'Lower all the way'),
   },
   'incline-curl': {
-    view: { turn: 24, tilt: 8, center: [10, 68, 0], height: 164 },
+    view: { name: 'Side', turn: 24, tilt: 8, center: [15, 68, 0], height: 164, aspect: 0.85 },
+    second: { name: 'Front', turn: 84, tilt: 6, center: [0, 68, 0], height: 164, aspect: 0.65 },
     dumbbells: 'pair', out: 1.1, back: 2.4, bench: steep.bench, benchAngle: steep.benchAngle,
     keys: keys(9, (p) => ({ ...steep.pose, ...curl(add(steep.shoulder, [0, 0, 17]), 4, 135)(p), grips: both(ACROSS) })),
     labels: say('Upper arms stay still', 'Lower to a full stretch'),
   },
   'ball-crunch': {
-    view: { turn: 16, tilt: 8, center: [12, 52, 0], height: 136 },
+    view: { name: 'Side', turn: 16, tilt: 8, center: [12, 68, 0], height: 168 },
+    second: { name: 'Above', turn: 0, tilt: 90, center: [12, 60, 0], height: 120 },
     dumbbells: 'none', ball: 30, handSpace: 'torso', out: 1.1, back: 2.4,
     keys: [
       { at: 0, lean: -97, head: -94, ...ballCrunch }, { at: 0.5, lean: -75, head: -68, ...ballCrunch }, { at: 1, lean: -52, head: -42, ...ballCrunch },
@@ -298,20 +310,23 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
 
   // ---- Wednesday
   'squat-to-press': {
-    view: { turn: 46, tilt: 6, center: [2, 102, 0], height: 236 },
+    view: { name: 'Side', turn: 16, tilt: 6, center: [2, 102, 0], height: 236, aspect: 0.75 },
+    second: { name: 'Front', turn: 84, tilt: 6, center: [0, 102, 0], height: 236, aspect: 0.75 },
     handSpace: 'torso', dumbbells: 'pair', out: 2.2, back: 2.8,
     keys: keys(21, squatToPress),
     labels: say('Stand up first, then press', 'Lower to your shoulders, then squat'),
   },
   'push-up': {
-    view: { turn: 18, tilt: 12, center: [-2, 46, 0], height: 130 },
-    above: { turn: 0, tilt: 90, center: [0, 30, 0], height: 124 }, elbowAngle: 45,
+    view: { name: 'Side', turn: 18, tilt: 12, center: [-2, 46, 0], height: 130 },
+    second: { name: 'Above', turn: 0, tilt: 90, center: [0, 30, 0], height: 124, closeUp: true },
+    elbowAngle: 45,
     dumbbells: 'none', out: 2.2, back: 1.1,
     keys: keys(5, (p) => ({ ...plankBody(17.2 - 17 * p), hands: both([43, 5, 27]), elbows: both([-0.7, 0.45, 0.7]) })),
     labels: say('Elbows angled back, body straight', 'Press the floor away'),
   },
   'bent-over-row': {
-    view: { turn: 20, tilt: 6, center: [6, 70, 0], height: 164 },
+    view: { name: 'Side', turn: 20, tilt: 6, center: [6, 70, 0], height: 164, aspect: 0.85 },
+    second: { name: 'Front', turn: 84, tilt: 6, center: [0, 70, 0], height: 164, aspect: 0.65 },
     dumbbells: 'pair', out: 1.1, back: 2.4,
     keys: [
       { at: 0, hands: both([28, 51.5, 20]), ...bentRow }, { at: 0.5, hands: both([18, 67, 24]), ...bentRow }, { at: 1, hands: both([3, 85, 27]), ...bentRow },
@@ -319,7 +334,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Pull your elbows toward your hips', 'Back stays flat'),
   },
   'step-back-lunge': {
-    view: { turn: 16, tilt: 6, center: [-22, 88, 0], height: 206 },
+    view: { name: 'Side', turn: 16, tilt: 6, center: [-22, 88, 0], height: 206, aspect: 0.8 },
+    second: { name: 'Front', turn: 84, tilt: 6, center: [0, 88, 0], height: 206, aspect: 0.7 },
     handSpace: 'torso', dumbbells: 'pair', out: 2.4, back: 1.3,
     keys: [
       { at: 0, pelvis: [0, 93, 0], lean: 2, head: 0, ankles: [[0, 8, 9], [0, 8, -9]], toes: [[0.96, -0.28, 0], [0.96, -0.28, 0]], ...lunge },
@@ -329,7 +345,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Step back, then straight down', 'Push through your front foot'),
   },
   'ball-twist': {
-    view: { turn: 42, tilt: 14, center: [6, 34, 0], height: 116 },
+    view: { name: 'Side', turn: 42, tilt: 14, center: [6, 34, 0], height: 116 },
+    second: { name: 'Above', turn: 0, tilt: 90, center: [12, 60, 0], height: 112 },
     handSpace: 'torso', dumbbells: 'none', medicineBall: true, mat: MAT, out: 1.5, back: 1.5,
     keys: [{ at: 0, twist: -48, ...twist }, { at: 0.5, twist: 0, ...twist }, { at: 1, twist: 48, ...twist }],
     labels: say('Turn your ribs and shoulders', 'Chest stays tall'),
@@ -337,7 +354,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
 
   // ---- Thursday
   'seated-press': {
-    view: { turn: 42, tilt: 8, center: [4, 82, 0], height: 190 },
+    view: { name: 'Side', turn: 16, tilt: 8, center: [10, 82, 0], height: 190, aspect: 0.85 },
+    second: { name: 'Front', turn: 84, tilt: 6, center: [0, 82, 0], height: 190, aspect: 0.65 },
     dumbbells: 'pair', out: 1.1, back: 2.4, bench: upright.bench,
     keys: [
       { at: 0, hands: both(add(upright.shoulder, [6, 18, 38])), ...upright.pose },
@@ -347,7 +365,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Press up', 'Lower to ear height'),
   },
   'lateral-raise': {
-    view: { turn: 82, tilt: 5, center: [0, 89, 0], height: 204 },
+    view: { name: 'Front', turn: 82, tilt: 5, center: [0, 89, 0], height: 204, aspect: 0.9 },
+    second: { name: 'Side', turn: 10, tilt: 6, center: [0, 89, 0], height: 204, aspect: 0.6 },
     dumbbells: 'pair', out: 1.1, back: 2.4,
     keys: [
       { at: 0, hands: both([8, 83.5, 24]) }, { at: 0.5, hands: both([10, 99, 54]) }, { at: 1, hands: both([11, 138, 70]) },
@@ -355,7 +374,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Raise to shoulder height', 'Lower slowly, no swinging'),
   },
   'rear-delt-raise': {
-    view: { turn: 62, tilt: 12, center: [22, 50, 0], height: 142 },
+    view: { name: 'Front', turn: 62, tilt: 12, center: [22, 54, 0], height: 192, aspect: 0.9 },
+    second: { name: 'Side', turn: 10, tilt: 6, center: [17, 54, 0], height: 200, aspect: 0.6 },
     dumbbells: 'pair', out: 1.1, back: 2.4,
     bench: { pads: [{ from: [-40, 38, -14], to: [10, 45, 14] }], legs: [post(-30), post(0)] },
     keys: [
@@ -364,7 +384,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Open your arms out to the sides', 'Back stays flat'),
   },
   shrug: {
-    view: { turn: 82, tilt: 5, center: [0, 89, 0], height: 204 },
+    view: { name: 'Front', turn: 82, tilt: 5, center: [0, 89, 0], height: 204, aspect: 0.75 },
+    second: { name: 'Side', turn: 10, tilt: 6, center: [0, 89, 0], height: 204, aspect: 0.75 },
     dumbbells: 'pair', out: 1.1, back: 2.4,
     keys: [0, 1].map((p) => ({
       at: p, shrug: 7 * p, hands: both([3, 83 + 7 * p, 25]), pelvis: [0, 93, 0], lean: 1, head: 0, ...stand, elbows: both([-1, 0, 0]), grips: both(FORWARD),
@@ -372,7 +393,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Shoulders straight up', 'Arms stay straight'),
   },
   'seated-calf-raise': {
-    view: { turn: 24, tilt: 8, center: [18, 66, 0], height: 160 },
+    view: { name: 'Side', turn: 24, tilt: 8, center: [18, 66, 0], height: 160, aspect: 0.85 },
+    second: { name: 'Front', turn: 84, tilt: 6, center: [0, 66, 0], height: 160, aspect: 0.65 },
     handSpace: 'knee', dumbbells: 'pair', out: 1.1, back: 2.4,
     bench: { pads: [{ from: [-40, 38, -14], to: [14, 45, 14] }], legs: [post(-30), post(4)] },
     keys: keys(5, seatedCalf), labels: say('Raise your heels high', 'Lower slowly'),
@@ -380,7 +402,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
 
   // ---- Friday
   'goblet-squat': {
-    view: { turn: 36, tilt: 6, center: [2, 88, 0], height: 204 },
+    view: { name: 'Side', turn: 36, tilt: 6, center: [2, 88, 0], height: 204, aspect: 0.75 },
+    second: { name: 'Front', turn: 84, tilt: 6, center: [0, 88, 0], height: 204, aspect: 0.75 },
     handSpace: 'torso', dumbbells: 'goblet', out: 2.4, back: 1.1,
     keys: [
       { at: 0, pelvis: [0, 93, 0], lean: 2, head: 0, ...squat },
@@ -390,7 +413,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Sit down between your hips', 'Drive through your whole foot'),
   },
   'split-squat': {
-    view: { turn: 16, tilt: 6, center: [-26, 86, 0], height: 200 },
+    view: { name: 'Side', turn: 16, tilt: 6, center: [-26, 86, 0], height: 200, aspect: 0.8 },
+    second: { name: 'Front', turn: 84, tilt: 6, center: [0, 86, 0], height: 200, aspect: 0.7 },
     handSpace: 'torso', dumbbells: 'none', out: 2.4, back: 1.1,
     bench: { pads: [{ from: [-98, 38, -30], to: [-70, 45, 30] }], legs: [{ from: [-88, 0, -26], to: [-80, 38, 26] }] },
     keys: [
@@ -401,7 +425,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Lower straight down', 'Push through your front foot'),
   },
   'romanian-deadlift': {
-    view: { turn: 8, tilt: 5, center: [2, 88, 0], height: 204 },
+    view: { name: 'Side', turn: 8, tilt: 5, center: [2, 88, 0], height: 204, aspect: 0.8 },
+    second: { name: 'Front', turn: 84, tilt: 6, center: [0, 88, 0], height: 204, aspect: 0.7 },
     dumbbells: 'pair', out: 2.4, back: 1.1,
     keys: [
       { at: 0, pelvis: [0, 92.5, 0], lean: 3, head: 0, hands: both([12, 84, 20]), ...deadlift },
@@ -411,7 +436,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Push your hips back, back flat', 'Drive your hips forward'),
   },
   'ball-leg-curl': {
-    view: { turn: 12, tilt: 10, center: [-4, 36, 0], height: 126 },
+    view: { name: 'Side', turn: 12, tilt: 10, center: [-4, 36, 0], height: 180, aspect: 1.05 },
+    second: { name: 'Above', turn: 90, tilt: 90, center: [-8, 40, 0], height: 200, aspect: 0.45 },
     anchor: 'neck', dumbbells: 'none', ball: 28, mat: MAT, out: 1.1, back: 2.4,
     keys: [
       { at: 0, pelvis: [-70, 11, 0], lean: -111, ankles: both([56, 59, 8]), toes: both([0.35, 0.94, 0]), ball: [48, 28, 0], ...legCurl },
@@ -421,7 +447,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Pull the ball in, hips stay up', 'Extend slowly'),
   },
   'reverse-crunch': {
-    view: { turn: 14, tilt: 10, center: [-4, 40, 0], height: 122 },
+    view: { name: 'Side', turn: 14, tilt: 10, center: [-4, 40, 0], height: 160, aspect: 1.0 },
+    second: { name: 'Feet end', turn: 84, tilt: 6, center: [0, 50, 0], height: 140, aspect: 0.5 },
     anchor: 'neck', dumbbells: 'none', mat: MAT, out: 1.1, back: 2.4,
     keys: [
       { at: 0, low: -90, ankles: both([50, 52, 7]), ...reverseCrunch },
@@ -431,7 +458,8 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: say('Curl your hips off the floor', 'Lower slowly, no swinging'),
   },
   plank: {
-    view: { turn: 10, tilt: 8, center: [9, 30, 0], height: 134 },
+    view: { name: 'Side', turn: 10, tilt: 8, center: [9, 44, 0], height: 138 },
+    second: { name: 'Above', turn: 0, tilt: 90, center: [4, 60, 0], height: 128 },
     dumbbells: 'none', mat: MAT, bodyLine: true, out: 2, back: 2.4,
     keys: [0, 1].map((p) => ({ at: p, breath: 1 + 0.07 * p, ...plankBody(6), hands: both([80, 5, 17]), elbows: both([-0.7, -0.7, 0]) })),
     labels: say('Breathe in, body in one line', 'Breathe out, squeeze glutes and abs'),

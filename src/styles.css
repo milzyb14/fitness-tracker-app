@@ -42,7 +42,7 @@ main { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 16px;
 .banner.error { background: #55221d; }
 
 .bottom, .dock { position: sticky; bottom: 0; z-index: 2; background: var(--floor); padding-bottom: env(safe-area-inset-bottom); }
-nav { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--edge); }
+nav { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--edge); }
 nav a { min-height: 56px; display: grid; place-items: center; color: var(--dust); text-decoration: none; font-weight: 600; }
 nav a[aria-current] { color: var(--yellow); box-shadow: inset 0 3px var(--yellow); }
 
@@ -129,6 +129,14 @@ dd { overflow-wrap: anywhere; }
 /* Shrinks on short screens so the logging buttons never cover the figure. */
 .figure-button svg { aspect-ratio: auto; height: clamp(110px, 100dvh - 565px, 215px); }
 .figure-view { position: relative; }
+/* Each picture's share of the width is its flex-grow, so both are drawn to the same height. */
+.figure-pair { display: flex; }
+.figure-pair figure { position: relative; flex-basis: 0; min-width: 0; }
+.figure-pair figure + figure { border-left: 1px solid var(--edge); }
+.figure-pair svg { aspect-ratio: auto; height: 100%; }
+.figure-stage .figure-pair { aspect-ratio: 3 / 2; }
+.figure-button .figure-pair { aspect-ratio: auto; height: clamp(110px, 100dvh - 565px, 215px); }
+.figure-pair figcaption { position: absolute; bottom: 2px; left: 8px; color: var(--dust); font-size: 13px; }
 .figure .figure-inset { position: absolute; top: 8px; right: 8px; height: 44%; aspect-ratio: 3 / 2; border-radius: 10px; overflow: hidden; background: var(--floor); }
 .figure-inset[data-side='left'] { right: auto; left: 8px; }
 .figure .figure-inset svg { width: 100%; height: 100%; }
@@ -140,6 +148,16 @@ dd { overflow-wrap: anywhere; }
 .angle text { fill: var(--yellow); font: 800 10px system-ui, sans-serif; text-anchor: middle; paint-order: stroke; stroke: var(--floor); stroke-width: 3px; stroke-linejoin: round; }
 .figure input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--yellow); }
 .figure button[aria-pressed='true'] { background: var(--chalk); color: var(--floor); }
+
+.photos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.photos figure { display: grid; gap: 4px; align-content: start; }
+.photos figure:only-child, .photos p { grid-column: 1 / -1; }
+.photos img { display: block; width: 100%; height: auto; border-radius: 10px; }
+.photos figcaption { color: var(--dust); font-size: 14px; }
+
+.video, .video-edit { display: grid; gap: var(--gap); }
+.video-box { aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #000; }
+.video-box iframe { display: block; width: 100%; height: 100%; border: 0; }
 
 /* Sheets and forms */
 dialog { border: 0; padding: 0; color: inherit; background: var(--floor); width: 100%; max-width: 560px; max-height: 88dvh; margin: auto auto 0; border-radius: 20px 20px 0 0; overscroll-behavior: contain; }

@@ -74,8 +74,10 @@ export function drawFrame(a: Animation, seconds: number, muscles: string[], view
     rod(at(-7), at(7), 1.8, COLOR.ironDark, depth - 0.01)
     rod(at(ends[1][0]), at(ends[1][1]), 7, COLOR.iron, depth)
     const face = cam.depth(at(ends[1][0])) > cam.depth(at(ends[1][1])) ? ends[1][0] : ends[1][1]
-    rod(at(face), at(face * 1.001), 4.5, COLOR.ironDark, depth + 0.005)
+    if (Math.abs(cam.depth(axis)) > 0.2) rod(at(face), at(face * 1.001), 4.5, COLOR.ironDark, depth + 0.005)
   }
+  /** True when a surface pointing this way is on the far side of the body, so its muscle can't be seen. */
+  const hidden = (outward: V3) => cam.depth(outward) < -0.75
   /** Highlights a muscle just above the body part it belongs to. */
   const muscle = (name: string, balls: Ball[], depth: number) => {
     const rank = muscles.indexOf(name)
@@ -147,8 +149,10 @@ export function drawFrame(a: Animation, seconds: number, muscles: string[], view
       muscle('Abs', [[on(30, 5.5, 2 * near), 5], [on(22, 5.5, 2 * near), 5]], depth)
       muscle('Abs', [[on(22, 5.5, 2 * near), 5], [on(10, 5.5, 2 * near), 4.5]], depth)
     }
-    muscle('Obliques', [[on(26, 1, 11 * near), 5], [on(14, 1, 10 * near), 4.5]], depth + 0.001)
-    if (cam.depth(j.front) < 0.6) muscle('Back', [[on(40, -3, 9 * near), 6], [on(29, -2.5, 8 * near), 6], [on(23, -2.5, 7 * near), 4.5]], depth)
+    if (cam.depth([0, 0, near]) > 0.25 || cam.depth(j.front) > 0.3) muscle('Obliques', [[on(26, 1, 11 * near), 5], [on(14, 1, 10 * near), 4.5]], depth + 0.001)
+    // Seen end-on, both sides of the back show.
+    const sides = cam.depth([0, 0, near]) < 0.3 ? [near, -near] : [near]
+    if (cam.depth(j.front) < 0.6) for (const s of sides) muscle('Back', [[on(40, -3, 9 * s), 6], [on(29, -2.5, 8 * s), 6], [on(23, -2.5, 7 * s), 4.5]], depth)
     for (const s of [1, -1]) muscle('Traps', [[on(52 + lift * 0.3, -2, 4 * s), 3.4], [on(48 + lift, -1, 11 * s), 3.6]], depth + 0.4)
     const headDepth = cam.depth(j.head)
     blob([[add(j.head, mul(j.headUp, 2)), 9.4], [add(add(j.head, mul(j.headUp, -6)), mul(j.face, 3.5)), 5.2]], COLOR.skin[0], headDepth)
@@ -161,11 +165,11 @@ export function drawFrame(a: Animation, seconds: number, muscles: string[], view
     const shinFront = across(sub(knee, mix(hip, ankle, 0.5)), unit(sub(ankle, knee)))
     const thigh = blob([[hip, 9], [mix(hip, knee, 0.5), 8.2], [knee, 6]], COLOR.skin[k])
     blob([[hip, 9.6], [mix(hip, knee, 0.55), 8.6]], COLOR.cloth[k], thigh + 0.002)
-    muscle('Quads', [[add(mix(hip, knee, 0.35), mul(bend, 2.6)), 5.6], [add(mix(hip, knee, 0.8), mul(bend, 1.8)), 4.4]], thigh)
-    muscle('Hamstrings', [[add(mix(hip, knee, 0.3), mul(bend, -3.5)), 4.6], [add(mix(hip, knee, 0.8), mul(bend, -2.5)), 3.4]], thigh)
-    muscle('Glutes', [[add(hip, mul(j.lowFront, -2.6)), 6.4], [add(add(hip, mul(j.lowFront, -2.4)), mul(j.lowUp, 3)), 5]], thigh)
+    if (!hidden(bend)) muscle('Quads', [[add(mix(hip, knee, 0.35), mul(bend, 2.6)), 5.6], [add(mix(hip, knee, 0.8), mul(bend, 1.8)), 4.4]], thigh)
+    if (!hidden(mul(bend, -1))) muscle('Hamstrings', [[add(mix(hip, knee, 0.3), mul(bend, -3.5)), 4.6], [add(mix(hip, knee, 0.8), mul(bend, -2.5)), 3.4]], thigh)
+    if (!hidden(mul(j.lowFront, -1))) muscle('Glutes', [[add(hip, mul(j.lowFront, -2.6)), 6.4], [add(add(hip, mul(j.lowFront, -2.4)), mul(j.lowUp, 3)), 5]], thigh)
     const shin = blob([[knee, 5.8], [add(mix(knee, ankle, 0.3), mul(shinFront, -1.5)), 6], [ankle, 3.8]], COLOR.skin[k], cam.depth(mix(knee, ankle, 0.5)))
-    muscle('Calves', [[add(mix(knee, ankle, 0.22), mul(shinFront, -3)), 3.8], [add(mix(knee, ankle, 0.5), mul(shinFront, -2.2)), 3]], shin)
+    if (!hidden(mul(shinFront, -1)) && !(a.oneLeg && k === 1)) muscle('Calves', [[add(mix(knee, ankle, 0.22), mul(shinFront, -3)), 3.8], [add(mix(knee, ankle, 0.5), mul(shinFront, -2.2)), 3]], shin)
     // The sole faces away from the shin; built this way it also works for a foot pointed back in a kneel.
     const forward = unit(sub(toe, ankle))
     const sole = across(sub(unit(sub(ankle, knee)), mul(shinFront, 0.6)), forward)
@@ -194,8 +198,8 @@ export function drawFrame(a: Animation, seconds: number, muscles: string[], view
   }
 }
 
-/** Every animation is drawn at 3:2, so the page never jumps between exercises. */
-export const viewBox = ({ height: h }: View): string => `${-h * 0.75} ${-h / 2} ${h * 1.5} ${h}`
+/** Both views together are always 3:2, so the page never jumps between exercises. */
+export const viewBox = ({ height: h, aspect = 1.5 }: View): string => `${(-h * aspect) / 2} ${-h / 2} ${h * aspect} ${h}`
 
 /** Angle between the upper arm and the side of the body, measured flat across the chest. */
 export function elbowAngle(j: Joints, k: 0 | 1): number {
