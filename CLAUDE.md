@@ -1,0 +1,29 @@
+# Fitness tracker
+
+Personal, single-user workout tracker. The full brief is `fitness-tracker-prompt.md`; read it before starting a phase.
+
+## Working agreement
+- Build in the brief's phases. After each review point: run tests, say what to try, wait for the user's OK.
+- Keep it simple; no unrequested features. Briefly explain TypeScript, React and database choices.
+- Make three animations first (goblet squat, one-arm row, flat press) and get approval before the other 26.
+- Capture and look at 12 frames per rep for every animation before showing it.
+- Test every screen with Playwright at 375 px and on desktop.
+- Small, labelled commits on a branch per phase, pushed to the private GitHub repo.
+- Never commit secrets. Real values go in `.env.local`.
+
+## Commands
+- `npm run dev`: local dev server
+- `npm test`: unit tests (Vitest)
+- `npm run build`: typecheck and production build
+- `npm run test:e2e`: Playwright against the production build (it builds first)
+
+## Decisions
+- **Local first.** Screens read and write only IndexedDB, through Dexie. Phase 3 sync will run beside it.
+- **Rows** have a UUID, `updatedAt` (ms) and `deleted`. Deletes are flags so they can sync. Seeded program rows have fixed ids and `updatedAt: 0`, so two devices seed identical rows.
+- **Days** are local `YYYY-MM-DD` strings, never UTC timestamps. Weeks start Monday.
+- **Slots.** A session remembers its program slot (`w1-d0`), not just a date, so moving a workout or changing the start date keeps history attached.
+- **Snapshots.** Starting a workout copies its targets into the session. Program edits never change history.
+- **Exercise content is code** (`src/program/exercises.ts`), not database rows, so it works offline and updates with the app.
+- **Rest timer** stores its end time, so it is right after the phone locks or the app closes.
+- **Animations** compute joints in 3D and project to a flat SVG figure, so limbs keep their true length.
+- Wednesday starting weights are not in the brief; light defaults were chosen (squat to press 15, row 20, lunge 10, ball 8).
