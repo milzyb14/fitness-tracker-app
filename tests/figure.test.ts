@@ -82,7 +82,7 @@ for (const [id, a] of Object.entries(ANIMATIONS)) {
     })
 
     it('keeps the whole body and weights inside the picture', () => {
-      for (const view of [a.view, a.above ?? a.view]) {
+      for (const view of [a.view, a.second]) {
         let [x, y] = [0, 0]
         for (const { t } of frames) for (const s of drawFrame(a, t, [], view)) {
           if (s.scenery) continue
@@ -92,9 +92,15 @@ for (const [id, a] of Object.entries(ANIMATIONS)) {
             y = Math.max(y, Math.abs(py))
           }
         }
-        expect(x).toBeLessThan(view.height * 0.75)
+        expect(x).toBeLessThan((view.height * (view.aspect ?? 1.5)) / 2)
         expect(y).toBeLessThan(view.height / 2)
       }
+    })
+
+    it('shows two different angles that fill the picture together', () => {
+      expect(a.second.name).not.toBe(a.view.name)
+      if (a.view.aspect) expect(a.view.aspect + a.second.aspect!).toBeCloseTo(1.5)
+      else expect(a.second).toMatchObject({ name: 'Above', tilt: 90 })
     })
 
     // A hold and a side-to-side turn have no lowering half; the squat to press is two lifts in one.

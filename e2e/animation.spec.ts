@@ -47,12 +47,14 @@ for (const day of SEED_DAYS.filter((d) => d.kind !== 'rest')) {
       const figure = page.locator('dialog .figure')
       await expect(figure.getByRole('img', { name: `Animated demonstration of ${name}` })).toBeVisible()
       const slider = page.getByLabel('Move through the rep')
-      const seen = new Set<string>()
+      const angles = figure.locator('svg')
+      await expect(angles, name).toHaveCount(2)
+      const seen = [new Set<string>(), new Set<string>()]
       for (const at of ['0', '250', '500']) {
         await slider.fill(at)
-        seen.add(await pose(page, 'dialog'))
+        for (const i of [0, 1]) seen[i].add(await angles.nth(i).innerHTML())
       }
-      expect(seen.size, name).toBe(3)
+      expect(seen.map((s) => s.size), name).toEqual([3, 3])
       await expect(page.getByRole('dialog')).not.toContainText(/helped by\s*$|undefined|NaN/m)
       await figure.scrollIntoViewIfNeeded()
       await checkScreen(page, info, `g-${exerciseId}`)

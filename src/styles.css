@@ -129,6 +129,14 @@ dd { overflow-wrap: anywhere; }
 /* Shrinks on short screens so the logging buttons never cover the figure. */
 .figure-button svg { aspect-ratio: auto; height: clamp(110px, 100dvh - 565px, 215px); }
 .figure-view { position: relative; }
+/* Each picture's share of the width is its flex-grow, so both are drawn to the same height. */
+.figure-pair { display: flex; }
+.figure-pair figure { position: relative; flex-basis: 0; min-width: 0; }
+.figure-pair figure + figure { border-left: 1px solid var(--edge); }
+.figure-pair svg { aspect-ratio: auto; height: 100%; }
+.figure-stage .figure-pair { aspect-ratio: 3 / 2; }
+.figure-button .figure-pair { aspect-ratio: auto; height: clamp(110px, 100dvh - 565px, 215px); }
+.figure-pair figcaption { position: absolute; bottom: 2px; left: 8px; color: var(--dust); font-size: 13px; }
 .figure .figure-inset { position: absolute; top: 8px; right: 8px; height: 44%; aspect-ratio: 3 / 2; border-radius: 10px; overflow: hidden; background: var(--floor); }
 .figure-inset[data-side='left'] { right: auto; left: 8px; }
 .figure .figure-inset svg { width: 100%; height: 100%; }

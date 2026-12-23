@@ -23,7 +23,7 @@ const sheet = (id, a, view) => Array.from({ length: FRAMES }, (_, i) => {
 
 const jobs = (wanted.length ? wanted : Object.keys(ANIMATIONS)).flatMap((id) => {
   const a = ANIMATIONS[id]
-  return [[id, a, a.view], ...(a.above ? [[`${id}-above`, a, a.above, id]] : [])]
+  return [[id, a, a.view], [`${id}-second`, a, a.second, id]]
 })
 const browser = await chromium.launch()
 await Promise.all(Array.from({ length: 4 }, async () => {

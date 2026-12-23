@@ -16,7 +16,7 @@ export function FormAnimation({ exerciseId, controls = false }: { exerciseId: st
   const [seconds, setSeconds] = useState(0)
   const [playing, setPlaying] = useState(() => !reducedMotion())
   const [slow, setSlow] = useState(false)
-  const [above, setAbove] = useState(false)
+  const [swapped, setSwapped] = useState(false)
   const last = useRef<number | null>(null)
 
   useEffect(() => {
@@ -31,31 +31,43 @@ export function FormAnimation({ exerciseId, controls = false }: { exerciseId: st
     return () => { cancelAnimationFrame(id); last.current = null }
   }, [playing, slow, total])
 
-  const view = above && animation.above ? animation.above : animation.view
+  const { view, second } = animation
+  const sideBySide = view.aspect !== undefined
+  const name = `Animated demonstration of ${exercise.name}`
+  const picture = (v: View, label: string) => <Picture animation={animation} seconds={seconds} view={v} label={label} muscles={exercise.muscles} />
   const { phase } = phaseAt(animation, seconds)
   const label = animation.labels.find((l) => l.phase === phase)?.text
 
   return (
     <div className="figure">
       <div className="figure-stage">
-        <div className="figure-view">
-          <Picture animation={animation} seconds={seconds} view={view} label={`Animated demonstration of ${exercise.name}`} muscles={exercise.muscles} />
-          {animation.above && !above && (
-            // Closer in than the full top view, so the angle is readable at this size. Sits on the side away from the head.
-            <div className="figure-inset" data-side={chest(animation)[0] > 0 ? 'left' : 'right'}>
-              <Picture animation={animation} seconds={seconds} muscles={exercise.muscles} label="The same moment seen from above"
-                view={{ ...animation.above, center: chest(animation), height: 104 }} />
-            </div>
-          )}
-        </div>
+        {sideBySide ? (
+          <div className="figure-pair">
+            {[view, second].map((v, i) => (
+              <figure key={v.name} style={{ flexGrow: v.aspect }}>
+                {picture(v, i === 0 ? name : `The same moment, ${v.name.toLowerCase()} view`)}
+                <figcaption>{v.name}</figcaption>
+              </figure>
+            ))}
+          </div>
+        ) : (
+          <div className="figure-view">
+            {picture(swapped ? second : view, name)}
+            {!swapped && (
+              <div className="figure-inset" data-side={chest(animation)[0] > 0 ? 'left' : 'right'}>
+                {picture(second.closeUp ? { ...second, center: chest(animation), height: 104 } : second, 'The same moment seen from above')}
+              </div>
+            )}
+          </div>
+        )}
         <p className="figure-label" data-on={Boolean(label)}>{label}</p>
       </div>
       {controls && (
         <>
-          {animation.above && (
+          {!sideBySide && (
             <div className="chips" role="group" aria-label="Camera">
-              <button aria-pressed={!above} onClick={() => setAbove(false)}>From the side</button>
-              <button aria-pressed={above} onClick={() => setAbove(true)}>From above</button>
+              <button aria-pressed={!swapped} onClick={() => setSwapped(false)}>From the side</button>
+              <button aria-pressed={swapped} onClick={() => setSwapped(true)}>From above</button>
             </div>
           )}
           <input type="range" min={0} max={1000} value={Math.round((seconds / total) * 1000)} aria-label="Move through the rep"
