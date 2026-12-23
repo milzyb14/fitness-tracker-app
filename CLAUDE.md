@@ -26,4 +26,6 @@ Personal, single-user workout tracker. The full brief is `fitness-tracker-prompt
 - **Exercise content is code** (`src/program/exercises.ts`), not database rows, so it works offline and updates with the app.
 - **Rest timer** stores its end time, so it is right after the phone locks or the app closes.
 - **Animations** compute joints in 3D and project to a flat SVG figure, so limbs keep their true length. To add one: add key poses in `src/figure/animations.ts`, run `npm run frames`, look at the image, then `npm test` checks reach, bend direction, planted hands and feet, smoothness and the cues. Equipment (benches, ball, band, mat, wall) and extra spine moves (`low`, `twist`, `shrug`) are options in `src/figure/motion.ts` and `skeleton.ts`. Only mark an angle in a view that shows it truthfully.
+- **Reference photos** are in `public/photos/<exercise-id>-1.webp` and `-2.webp`, compressed from free-exercise-db (public domain). Order is start, then end; flat and incline press were reversed to match, and plank uses only its second photo. Captions and notes are in `src/program/photos.ts`.
+- **My cues** live in the `guides` table, one row per exercise id. New tables need a new `db.version(n)`; never edit an old one.
 - Wednesday starting weights are not in the brief; light defaults were chosen (squat to press 15, row 20, lunge 10, ball 8).
