@@ -39,10 +39,23 @@ describe('estimating from the last workout', () => {
   })
   it('goes up one step when it was easy', () => expect(next('goblet-squat', 4, [did('goblet-squat', 3, ...same(4, [35, 15, 4]))])).toMatchObject({ weight: 40, reason: expect.stringContaining('Up from 35') }))
   it('stays put when I did what was suggested', () => {
-    // The formula alone would round 25 x 13 down to 20.
     const s = next('flat-press', 1, [])
     expect(s.reps).toBe(14)
     expect(next('flat-press', 2, [did('flat-press', 1, ...same(2, [25, s.reps]))]).weight).toBe(25)
+  })
+  it('never goes lighter after hitting the range on every set', () => {
+    // The formula alone would round each of these down to 20.
+    for (const sets of [same(2, [25, 13]), same(2, [25, 12, 0]), [[25, 13], [25, 12]] as S[]]) {
+      expect(next('flat-press', 2, [did('flat-press', 1, ...sets)])).toMatchObject({ weight: 25, reason: 'You hit the range on every set, so stay at 25 lb.' })
+    }
+  })
+  it('may still go lighter if a set fell short, I dropped the weight, or reps went up', () => {
+    expect(next('flat-press', 2, [did('flat-press', 1, [25, 12, 0], [25, 11, 0])]).weight).toBe(20)
+    expect(next('flat-press', 2, [did('flat-press', 1, [25, 12, 0], [20, 13, 0])]).weight).toBe(20)
+    expect(next('flat-press', 7, [did('flat-press', 6, ...same(4, [40, 6]))]).weight).toBe(30)
+  })
+  it('only suggests dumbbells I still own', () => {
+    expect(next('flat-press', 2, [did('flat-press', 1, ...same(2, [25, 13]))], { dumbbells: [10, 20] }).weight).toBe(20)
   })
   it('raises weight as rep targets fall through a cycle', () => {
     expect(next('goblet-squat', 5, [did('goblet-squat', 4, ...same(4, [40, 11, 3]))]).weight).toBe(45)

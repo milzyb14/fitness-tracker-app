@@ -109,8 +109,14 @@ function nextWeight({ target, dumbbells }: SuggestInput, last: Performance, earl
     const estimate = e1RM(best.weight!, best.reps, best.rir) / (1 + ((target.low + target.high) / 2 + 2) / 30)
     const step = dumbbells.filter((d) => d > lastWeight).sort((a, b) => a - b)[0] ?? lastWeight + 5
     wanted = Math.min(estimate, Math.max(lastWeight * 1.1, step))
+    // My own rule, added to the brief: hitting the range on every set never earns a lighter weight.
+    const hitAll = work(last).every((s) => s.weight === lastWeight && s.reps >= last.target.low)
+    const harderNow = target.low > last.target.low || target.high > last.target.high
+    const hold = hitAll && !harderNow && roundDown(wanted, dumbbells) < lastWeight
+    if (hold) wanted = lastWeight
     const next = roundDown(wanted, dumbbells)
-    reason = next > lastWeight ? `Up from ${lastWeight} lb: your best set was ${best.weight} × ${best.reps} with ${best.rir ?? DEFAULT_RIR} left.`
+    reason = hold && next === lastWeight ? `You hit the range on every set, so stay at ${lastWeight} lb.`
+      : next > lastWeight ? `Up from ${lastWeight} lb: your best set was ${best.weight} × ${best.reps} with ${best.rir ?? DEFAULT_RIR} left.`
       : next === lastWeight ? `Same as last time, based on your best set of ${best.weight} × ${best.reps}.`
       : target.low > last.target.low ? 'Lighter than last time because the reps are higher.'
       : `Lighter than last time so you can reach ${target.low}–${target.high} reps.`
