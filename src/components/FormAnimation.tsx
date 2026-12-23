@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ANIMATIONS } from '../figure/animations'
 import { drawAngles, drawFrame, viewBox } from '../figure/draw'
-import { cycleSeconds, phaseAt, type Animation, type View } from '../figure/motion'
+import { cycleSeconds, jointsAt, phaseAt, type Animation, type View } from '../figure/motion'
+import { add, mul } from '../figure/vec'
 import { getExercise } from '../program/exercises'
 
 export const hasAnimation = (exerciseId: string) => exerciseId in ANIMATIONS
@@ -40,10 +41,10 @@ export function FormAnimation({ exerciseId, controls = false }: { exerciseId: st
         <div className="figure-view">
           <Picture animation={animation} seconds={seconds} view={view} label={`Animated demonstration of ${exercise.name}`} muscles={exercise.muscles} />
           {animation.above && !above && (
-            // Closer in than the full top view, so the angle is readable at this size.
-            <div className="figure-inset">
+            // Closer in than the full top view, so the angle is readable at this size. Sits on the side away from the head.
+            <div className="figure-inset" data-side={chest(animation)[0] > 0 ? 'left' : 'right'}>
               <Picture animation={animation} seconds={seconds} muscles={exercise.muscles} label="The same moment seen from above"
-                view={{ ...animation.above, center: [-12, 60, 0], height: 104 }} />
+                view={{ ...animation.above, center: chest(animation), height: 104 }} />
             </div>
           )}
         </div>
@@ -69,21 +70,30 @@ export function FormAnimation({ exerciseId, controls = false }: { exerciseId: st
   )
 }
 
+/** A point just below the shoulders, to centre the small top view on. */
+function chest(a: Animation) {
+  const { neck, up } = jointsAt(a, 0)
+  return add(neck, mul(up, -18))
+}
+
 function Picture({ animation, seconds, view, muscles, label }: {
   animation: Animation; seconds: number; view: View; muscles: string[]; label: string
 }) {
+  const shapes = drawFrame(animation, seconds, muscles, view)
+  const marks = drawAngles(animation, seconds, view)
+  const paths = (scenery: boolean) => shapes.filter((s) => Boolean(s.scenery) === scenery).map((s, i) => (
+    <path key={i} d={s.d} fill={s.fill} stroke={s.plain ? 'none' : '#1f2428'} strokeWidth={0.9} strokeLinejoin="round" />
+  ))
+  const guides = (behind: boolean) => marks.filter((m) => Boolean(m.behind) === behind).map((m, i) => (
+    <g key={i} className="angle" opacity={m.opacity}>
+      <path d={m.wedge} className="angle-wedge" />
+      <path d={m.lines} className="angle-lines" />
+      {m.text && <text x={m.at[0]} y={m.at[1]} dy="0.35em">{m.text}</text>}
+    </g>
+  ))
   return (
     <svg viewBox={viewBox(view)} role="img" aria-label={label}>
-      {drawFrame(animation, seconds, muscles, view).map((s, i) => (
-        <path key={i} d={s.d} fill={s.fill} stroke={s.muscle ? 'none' : '#1f2428'} strokeWidth={0.9} strokeLinejoin="round" />
-      ))}
-      {drawAngles(animation, seconds, view).map((m, i) => (
-        <g key={`angle-${i}`} className="angle" opacity={m.opacity}>
-          <path d={m.wedge} className="angle-wedge" />
-          <path d={m.lines} className="angle-lines" />
-          <text x={m.at[0]} y={m.at[1]} dy="0.35em">{m.text}</text>
-        </g>
-      ))}
+      <g>{paths(true)}</g><g>{guides(true)}</g><g>{paths(false)}</g><g>{guides(false)}</g>
     </svg>
   )
 }
