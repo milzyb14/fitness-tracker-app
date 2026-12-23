@@ -3,9 +3,15 @@ import type { V3 } from './vec'
 
 export interface Box { from: V3; to: V3 }
 
+/** Turn and tilt of the camera in degrees. Turn 0 is a pure side view; tilt 90 looks straight down. */
+export interface View { turn: number; tilt: number; center: V3; height: number }
+
 export interface Animation {
-  /** Turn and tilt of the camera in degrees. Turn 0 is a pure side view. */
-  view: { turn: number; tilt: number; center: V3; height: number }
+  view: View
+  /** Optional second camera, for a cue the main view can't show */
+  above?: View
+  /** Marks the angle between the upper arm and the body as the rep reaches the turnaround */
+  elbowAngle?: number
   handSpace?: 'world' | 'torso'
   dumbbells: 'pair' | 'near' | 'goblet'
   bench?: { pad: Box; legs: Box[] }

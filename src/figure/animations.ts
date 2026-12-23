@@ -49,13 +49,14 @@ export const ANIMATIONS: Readonly<Record<string, Animation>> = {
     labels: [{ text: 'Pull your elbow toward your hip', phase: 'out' }, { text: 'Lower all the way', phase: 'back' }],
   },
   'flat-press': {
-    view: { turn: -26, tilt: 14, center: [8, 62, 0], height: 150 },
+    view: { turn: -26, tilt: 14, center: [22, 62, 0], height: 150 },
+    above: { turn: 0, tilt: 90, center: [8, 60, 0], height: 116 }, elbowAngle: 45,
     dumbbells: 'pair', out: 2.4, back: 1.1,
     bench: { pad: { from: [-58, 38, -14], to: [30, 45, 14] }, legs: [{ from: [-48, 0, -12], to: [-42, 38, 12] }, { from: [16, 0, -12], to: [22, 38, 12] }] },
     keys: [
       { at: 0, hands: both([-25, 113.4, 16]), grips: both([0.1, 0, 1]), ...press },
       { at: 0.5, hands: both([-17, 97, 29]), grips: both([0.25, 0, 1]), ...press },
-      { at: 1, hands: both([-9, 76, 38]), grips: both([0.35, 0, 1]), ...press },
+      { at: 1, hands: both([-5.5, 76, 37.5]), grips: both([0.35, 0, 1]), ...press },
     ],
     labels: [{ text: 'Elbows about 45° from your body', phase: 'out' }, { text: 'Press up, shoulder blades back', phase: 'back' }],
   },
