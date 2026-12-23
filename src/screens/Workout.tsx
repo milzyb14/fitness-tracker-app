@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { CardioCard } from '../components/CardioCard'
+import { FormAnimation, hasAnimation } from '../components/FormAnimation'
 import { RestBar } from '../components/RestBar'
 import { kindName, SetEditor } from '../components/SetEditor'
 import { Sheet } from '../components/Sheet'
@@ -111,6 +112,7 @@ function Lift({ data, se, next }: { data: Data; se: SessionExercise; next: { lab
   const [extra, setExtra] = useState<SetValues['kind'] | null>(null)
   const [editing, setEditing] = useState<SetRow | null>(null)
   const [swapping, setSwapping] = useState(false)
+  const [guide, setGuide] = useState(false)
   if (!last) return null
 
   const suggestion = suggest(target, last)
@@ -134,6 +136,11 @@ function Lift({ data, se, next }: { data: Data; se: SessionExercise; next: { lab
         <h2 className="lift-name">{exercise.name}</h2>
         <p className="target"><b>{target.sets} × {formatTarget(target)}</b><span>{exercise.muscles.join(', ')}</span></p>
         {se.exerciseId !== se.plannedExerciseId && <p className="muted">Swapped from {getExercise(se.plannedExerciseId).name.toLowerCase()}</p>}
+        {hasAnimation(se.exerciseId) && (
+          <button className="figure-button" aria-label={`Open form guide for ${exercise.name}`} onClick={() => setGuide(true)}>
+            <FormAnimation exerciseId={se.exerciseId} />
+          </button>
+        )}
         <dl className="history">
           <dt>Last time</dt><dd>{last.length ? last.filter((s) => s.kind !== 'warmup').map(describeSet).join(', ') : 'Nothing logged yet'}</dd>
           <dt>Try</dt><dd>{suggestion.weight === null ? (exercise.load === 'band' ? 'Band' : 'Bodyweight') : `${suggestion.weight} lb`}. {suggestion.reason}</dd>
@@ -163,6 +170,7 @@ function Lift({ data, se, next }: { data: Data; se: SessionExercise; next: { lab
         )}
       </div>
       {editing && <EditSetSheet set={editing} settings={settings} onClose={() => setEditing(null)} />}
+      {guide && <GuideSheet exerciseId={se.exerciseId} onClose={() => setGuide(false)} />}
       {swapping && <SwapSheet se={se} session={session} onClose={() => setSwapping(false)} />}
     </>
   )
@@ -225,6 +233,21 @@ function Cues({ exerciseId }: { exerciseId: string }) {
       <dt>Move</dt><dd>{e.movement}</dd>
       <dt className="avoid">Avoid</dt><dd>{e.avoid}</dd>
     </dl>
+  )
+}
+
+function GuideSheet({ exerciseId, onClose }: { exerciseId: string; onClose: () => void }) {
+  const e = getExercise(exerciseId)
+  return (
+    <Sheet title={e.name} onClose={onClose}>
+      <FormAnimation exerciseId={exerciseId} controls />
+      <Cues exerciseId={exerciseId} />
+      <dl className="cues">
+        <dt>Feel it</dt><dd>{e.muscles[0]}, helped by {e.muscles.slice(1).join(' and ').toLowerCase()}</dd>
+        <dt>Tempo</dt><dd>About 1 second up, 2–3 seconds down</dd>
+        <dt>Breathe</dt><dd>Out on the effort, in on the way down</dd>
+      </dl>
+    </Sheet>
   )
 }
 

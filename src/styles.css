@@ -122,6 +122,16 @@ dd { overflow-wrap: anywhere; }
 .circuit small { display: block; }
 .round summary { min-height: 48px; display: flex; align-items: center; color: var(--green); font-weight: 600; cursor: pointer; }
 
+.figure { display: grid; gap: var(--gap); width: 100%; }
+.figure-button { padding: 0; min-height: 0; border-radius: 16px; background: var(--mat); overflow: hidden; }
+.figure-stage { background: var(--mat); border-radius: 16px; overflow: hidden; }
+.figure-stage svg { display: block; width: 100%; aspect-ratio: 3 / 2; }
+.figure-button svg { aspect-ratio: 5 / 3; }
+.figure-label { min-height: 32px; padding: 2px 8px 8px; line-height: 22px; text-align: center; font-size: 15px; font-weight: 650; opacity: 0; transition: opacity 0.2s; }
+.figure-label[data-on='true'] { opacity: 1; }
+.figure input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--yellow); }
+.figure button[aria-pressed='true'] { background: var(--chalk); color: var(--floor); }
+
 /* Sheets and forms */
 dialog { border: 0; padding: 0; color: inherit; background: var(--floor); width: 100%; max-width: 560px; max-height: 88dvh; margin: auto auto 0; border-radius: 20px 20px 0 0; overscroll-behavior: contain; }
 dialog::backdrop { background: #000a; }
