@@ -124,6 +124,7 @@ for (const [width, height] of [[375, 667], [375, 812], [573, 711], [1280, 720]])
     const figure = (await page.locator('main .figure').boundingBox())!
     const dock = (await page.locator('.dock').boundingBox())!
     expect(figure.y + figure.height).toBeLessThanOrEqual(dock.y)
+    await expect(page.locator('.dock .try')).toBeInViewport({ ratio: 1 }) // the reason is always on screen
     await page.screenshot({ path: `test-results/screens/fit-${width}x${height}.png` })
   })
 }
