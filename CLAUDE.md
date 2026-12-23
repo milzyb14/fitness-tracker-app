@@ -18,7 +18,7 @@ Personal, single-user workout tracker. The full brief is `fitness-tracker-prompt
 - `npm run test:e2e`: Playwright against the production build (it builds first)
 
 ## Decisions
-- **Local first.** Screens read and write only IndexedDB, through Dexie. Phase 3 sync will run beside it.
+- **Local first.** Screens read and write only IndexedDB, through Dexie. Sync (`src/sync/`) runs beside it and never blocks a screen.
 - **Rows** have a UUID, `updatedAt` (ms) and `deleted`. Deletes are flags so they can sync. Seeded program rows have fixed ids and `updatedAt: 0`, so two devices seed identical rows.
 - **Days** are local `YYYY-MM-DD` strings, never UTC timestamps. Weeks start Monday.
 - **Slots.** A session remembers its program slot (`w1-d0`), not just a date, so moving a workout or changing the start date keeps history attached.
@@ -33,3 +33,9 @@ Personal, single-user workout tracker. The full brief is `fitness-tracker-prompt
 - **Painful** is a flag on the `guides` row and stays on until I clear it.
 - **My cues** live in the `guides` table, one row per exercise id. New tables need a new `db.version(n)`; never edit an old one.
 - Wednesday starting weights are not in the brief; light defaults were chosen (squat to press 15, row 20, lunge 10, ball 8).
+- **Sync.** Dexie hooks in `openDb` mark every saved row `dirty`; `syncOnce` uploads dirty rows, then fetches rows with a higher `rev` than last time. The latest `updatedAt` wins, enforced by the `keep_latest` trigger in Postgres. Sync's own writes go through `db.quietly` so they aren't sent back.
+- **Online tables** are in `supabase/schema.sql`, run once by hand in the SQL Editor. Later changes go in a new SQL file, never an edit to it. Every table needs `user_id`, row-level security, explicit grants, an entry in `src/sync/tables.ts` and a sample row in `tests/security.test.ts`.
+- **One account per device.** A device that has synced for one login refuses another, so two people's workouts can't mix.
+- **Same slot on two offline devices:** `mainSession` picks finished over active over planned; both are kept if both were trained.
+- **Tests never touch the real account.** `tests/support/` runs `schema.sql` in PGlite (Postgres inside Node), and the browser tests use a stand-in Supabase on port 54399.
+- Only `VITE_SUPABASE_URL` and the publishable key go in the app. Never a secret key.
