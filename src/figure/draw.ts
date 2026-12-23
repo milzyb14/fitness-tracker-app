@@ -1,4 +1,4 @@
-import { jointsAt, type Animation, type Box } from './motion'
+import { jointsAt, phaseAt, type Animation, type Box, type View } from './motion'
 import type { Joints } from './skeleton'
 import { across, add, cross, dot, mix, mul, sub, unit, type V3 } from './vec'
 
@@ -12,7 +12,7 @@ const COLOR = {
 }
 
 /** Turns 3D points into flat ones with an orthographic camera, so size doesn't change with depth. */
-function camera(view: Animation['view']) {
+function camera(view: View) {
   const [t, e] = [view.turn * Math.PI / 180, view.tilt * Math.PI / 180]
   const right: V3 = [Math.cos(t), 0, -Math.sin(t)]
   const toward: V3 = [Math.sin(t) * Math.cos(e), Math.sin(e), Math.cos(t) * Math.cos(e)]
@@ -44,9 +44,9 @@ function hull(points: P2[]): string {
 const CIRCLE = Array.from({ length: 20 }, (_, i) => [Math.cos(i * Math.PI / 10), Math.sin(i * Math.PI / 10)])
 
 /** Every shape in one frame, sorted back to front. `muscles` is listed main mover first. */
-export function drawFrame(a: Animation, seconds: number, muscles: string[]): Shape[] {
+export function drawFrame(a: Animation, seconds: number, muscles: string[], view: View = a.view): Shape[] {
   const j = jointsAt(a, seconds)
-  const cam = camera(a.view)
+  const cam = camera(view)
   const shapes: Shape[] = []
   const put = (points: P2[], fill: string, depth: number) => shapes.push({ d: hull(points), fill, depth })
   const middle = (b: Ball[]) => b.reduce((s, [c]) => s + cam.depth(c), 0) / b.length
@@ -80,8 +80,8 @@ export function drawFrame(a: Animation, seconds: number, muscles: string[]): Sha
   }
 
   // Floor
-  const [cx, , cz] = a.view.center
-  put(CIRCLE.map(([u, v]) => cam.flat([cx + u * a.view.height * 0.6, 0, cz + v * 62])), COLOR.floor, -999)
+  const [cx, , cz] = view.center
+  put(CIRCLE.map(([u, v]) => cam.flat([cx + u * view.height * 0.6, 0, cz + v * 62])), COLOR.floor, -999)
 
   if (a.bench) {
     const padDepth = Math.min(cam.depth(mix(a.bench.pad.from, a.bench.pad.to, 0.5)), cam.depth(j.pelvis)) - 30
@@ -108,7 +108,7 @@ export function drawFrame(a: Animation, seconds: number, muscles: string[]): Sha
     blob([[on(16, 0, 6), 9], [on(16, 0, -6), 9], [on(36, 1, 10), 10], [on(36, 1, -10), 10], [on(46, 0, 12), 6], [on(46, 0, -12), 6]], COLOR.top, depth)
     const near = cam.depth([0, 0, 1]) >= 0 ? 1 : -1
     if (cam.depth(j.front) > -0.3) {
-      muscle('Chest', [[on(38, 6, 9), 6.5], [on(39, 7, 2), 6], [on(41, 5, 13), 4.5]], depth)
+      for (const s of [near, -near]) muscle('Chest', [[on(38, 6, 9 * s), 6.5], [on(39, 7, 3 * s), 5.5], [on(41, 5, 13 * s), 4.5]], depth)
       muscle('Abs', [[on(28, 6, 2), 5], [on(12, 6, 2), 4.5]], depth)
     }
     muscle('Back', [[on(40, -4, 11 * near), 6], [on(28, -4, 10 * near), 6.5], [on(16, -3, 7 * near), 4]], depth)
@@ -138,7 +138,9 @@ export function drawFrame(a: Animation, seconds: number, muscles: string[]): Sha
   function arm(j: Joints, k: 0 | 1) {
     const [shoulder, elbow, hand] = [j.shoulders[k], j.elbows[k], j.hands[k]]
     const bend = across(sub(elbow, mix(shoulder, hand, 0.5)), unit(sub(elbow, shoulder)))
-    const upper = blob([[shoulder, 6.6], [mix(shoulder, elbow, 0.5), 5.4], [elbow, 4.3]], COLOR.skin[k])
+    const upper = blob([[shoulder, 6.6], [mix(shoulder, elbow, 0.5), 5.4], [elbow, 4.3]], COLOR.skin[k],
+      // Looking straight down, the arm stays in front of the torso even when the elbow drops below it.
+      view.tilt > 60 ? Math.max(cam.depth(mix(shoulder, elbow, 0.5)), torsoDepth + 0.1) : undefined)
     if (k === 1 && a.dumbbells === 'near') return forearm()
     muscle('Triceps', [[add(mix(shoulder, elbow, 0.35), mul(bend, 1.8)), 3.8], [add(mix(shoulder, elbow, 0.75), mul(bend, 1.2)), 2.8]], upper)
     muscle('Biceps', [[add(mix(shoulder, elbow, 0.4), mul(bend, -1.8)), 3.6], [add(mix(shoulder, elbow, 0.75), mul(bend, -1.4)), 2.8]], upper)
@@ -153,4 +155,34 @@ export function drawFrame(a: Animation, seconds: number, muscles: string[]): Sha
 }
 
 /** Every animation is drawn at 3:2, so the page never jumps between exercises. */
-export const viewBox = ({ view: { height: h } }: Animation): string => `${-h * 0.75} ${-h / 2} ${h * 1.5} ${h}`
+export const viewBox = ({ height: h }: View): string => `${-h * 0.75} ${-h / 2} ${h * 1.5} ${h}`
+
+/** Angle between the upper arm and the side of the body, measured flat across the chest. */
+export function elbowAngle(j: Joints, k: 0 | 1): number {
+  const arm = sub(j.elbows[k], j.shoulders[k])
+  return Math.atan2(Math.abs(arm[2]), -dot(arm, j.up)) * 180 / Math.PI
+}
+
+export interface AngleMark { lines: string; wedge: string; text: string; at: P2; opacity: number }
+
+/** A wedge from the side of the body to the upper arm. It fades in near the turnaround, where the cue applies. */
+export function drawAngles(a: Animation, seconds: number, view: View): AngleMark[] {
+  const { p } = phaseAt(a, seconds)
+  const opacity = Math.min(1, Math.max(0, (p - 0.6) / 0.25))
+  // Only from above: any other camera squashes the angle, and the picture would contradict its label.
+  if (!a.elbowAngle || opacity === 0 || view.tilt < 90) return []
+  const j = jointsAt(a, seconds)
+  const cam = camera(view)
+  return ([0, 1] as const).map((k) => {
+    const angle = elbowAngle(j, k) * Math.PI / 180
+    const spot = (r: number, t: number) => cam.flat(add(j.shoulders[k],
+      add(mul(j.up, -r * Math.cos(t)), [0, 0, (k === 0 ? 1 : -1) * r * Math.sin(t)])))
+    const text = (q: P2) => q.map((n) => n.toFixed(1)).join(' ')
+    const arc = Array.from({ length: 13 }, (_, i) => text(spot(24, (angle * i) / 12))).join('L')
+    const hub = text(spot(0, 0))
+    return {
+      lines: `M${text(spot(40, 0))}L${hub}L${text(spot(40, angle))}`, wedge: `M${hub}L${arc}Z`,
+      text: `${a.elbowAngle}°`, at: spot(33, angle / 2), opacity,
+    }
+  })
+}

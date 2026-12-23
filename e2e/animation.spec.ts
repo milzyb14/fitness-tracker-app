@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { checkScreen, dayOf, openAt, start } from './helpers'
 
 const MADE = [['Goblet squat', 4], ['One-arm dumbbell row', 1], ['Flat dumbbell press', 0]] as const
-const pose = (page: Page, scope = 'main') => page.locator(`${scope} .figure svg`).innerHTML()
+const pose = (page: Page, scope = 'main') => page.locator(`${scope} .figure svg`).first().innerHTML()
 
 for (const [name, weekday] of MADE) {
   test(`${name}: loops on the workout screen, and scrubs through 12 different frames`, async ({ page }, info) => {
@@ -24,7 +24,7 @@ for (const [name, weekday] of MADE) {
     }
     expect(seen.size).toBeGreaterThanOrEqual(10) // the pause at the turnaround repeats a pose
     await expect(page.getByRole('button', { name: 'Play' })).toBeVisible()
-    const svg = (await page.locator('dialog .figure svg').boundingBox())!
+    const svg = (await page.locator('dialog .figure svg').first().boundingBox())!
     const label = (await page.locator('dialog .figure-label').boundingBox())!
     expect(label.y).toBeGreaterThanOrEqual(svg.y + svg.height - 1) // never covers the feet
     await checkScreen(page, info, `c-${name}`)
@@ -84,3 +84,21 @@ for (const [width, height] of [[375, 667], [375, 812], [573, 711], [1280, 720]])
     await page.screenshot({ path: `test-results/screens/fit-${width}x${height}.png` })
   })
 }
+
+test('flat press marks 45° at the bottom, from the side and from above', async ({ page }, info) => {
+  await start(page, dayOf(1, 0))
+  await page.clock.runFor(3000)
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-f-inset.png` })
+  await page.getByRole('button', { name: /Open form guide/ }).click()
+  const marks = page.locator('dialog .angle text')
+  const slider = page.getByLabel('Move through the rep')
+  await slider.fill('0')
+  await expect(marks).toHaveCount(0)
+  await slider.fill('690')
+  await expect(page.locator('dialog .figure-inset .angle text')).toHaveText(['45°', '45°'])
+  await checkScreen(page, info, 'd-angle-side')
+  await page.getByRole('button', { name: 'From above' }).click()
+  await expect(page.locator('dialog .figure-inset')).toHaveCount(0)
+  await expect(marks).toHaveText(['45°', '45°'])
+  await checkScreen(page, info, 'e-angle-above')
+})

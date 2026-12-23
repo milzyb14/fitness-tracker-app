@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ANIMATIONS } from '../src/figure/animations'
-import { drawFrame } from '../src/figure/draw'
+import { drawFrame, elbowAngle } from '../src/figure/draw'
 import { cycleSeconds, jointsAt, phaseAt, poseAt } from '../src/figure/motion'
 import { BONES, type Joints } from '../src/figure/skeleton'
 import { add, dist, dot, len, mix, mul, sub } from '../src/figure/vec'
@@ -68,8 +68,8 @@ for (const [id, a] of Object.entries(ANIMATIONS)) {
     })
 
     it('stays inside the picture', () => {
-      const h = a.view.height
-      for (const { t } of frames) for (const s of drawFrame(a, t, [])) {
+      for (const view of [a.view, a.above ?? a.view]) for (const { t } of frames) for (const s of drawFrame(a, t, [], view)) {
+        const h = view.height
         if (s.depth === -999) continue
         for (const pair of s.d.slice(1, -1).split('L')) {
           const [x, y] = pair.split(' ').map(Number)
@@ -105,8 +105,8 @@ describe('positions match the cues', () => {
   })
   it('flat press: elbows about 45 degrees from the body, forearms vertical, arms nearly straight at the top', () => {
     const { start, turn } = end('flat-press')
-    const arm = sub(turn.elbows[0], turn.shoulders[0])
-    expect(Math.abs(deg(Math.atan2(arm[2], arm[0])) - 45)).toBeLessThan(12)
+    // The app labels this angle "45°", so the drawing has to really be 45°.
+    for (const k of [0, 1] as const) expect(Math.abs(elbowAngle(turn, k) - 45)).toBeLessThan(1.5)
     expect(turn.hands[0][1] - turn.elbows[0][1]).toBeGreaterThan(BONES.forearm * 0.95)
     expect(dist(start.shoulders[0], start.hands[0])).toBeGreaterThan(56.5)
   })
