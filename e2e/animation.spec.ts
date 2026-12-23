@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import { getExercise } from '../src/program/exercises'
+import { SEED_DAYS, SEED_EXERCISES } from '../src/program/seed'
 import { checkScreen, dayOf, openAt, start } from './helpers'
 
 const MADE = [['Goblet squat', 4], ['One-arm dumbbell row', 1], ['Flat dumbbell press', 0]] as const
@@ -30,6 +32,45 @@ for (const [name, weekday] of MADE) {
     await checkScreen(page, info, `c-${name}`)
   })
 }
+
+// Every exercise in the program, in the real app: the guide opens, moves, fits, and nothing is cut off.
+for (const day of SEED_DAYS.filter((d) => d.kind !== 'rest')) {
+  test(`every form guide on the ${day.title} day`, async ({ page }, info) => {
+    await start(page, dayOf(1, day.weekday))
+    for (const { exerciseId } of SEED_EXERCISES.filter((e) => e.dayId === day.id)) {
+      const { name } = getExercise(exerciseId)
+      if (day.kind === 'conditioning') await page.locator('.circuit').getByRole('button', { name }).click()
+      else {
+        await page.getByRole('button', { name, exact: true }).click()
+        await page.getByRole('button', { name: `Open form guide for ${name}` }).click()
+      }
+      const figure = page.locator('dialog .figure')
+      await expect(figure.getByRole('img', { name: `Animated demonstration of ${name}` })).toBeVisible()
+      const slider = page.getByLabel('Move through the rep')
+      const seen = new Set<string>()
+      for (const at of ['0', '250', '500']) {
+        await slider.fill(at)
+        seen.add(await pose(page, 'dialog'))
+      }
+      expect(seen.size, name).toBe(3)
+      await expect(page.getByRole('dialog')).not.toContainText(/helped by\s*$|undefined|NaN/m)
+      await figure.scrollIntoViewIfNeeded()
+      await checkScreen(page, info, `g-${exerciseId}`)
+      await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+    }
+  })
+}
+
+test('the from-above view never covers the head', async ({ page }) => {
+  await start(page, dayOf(1, 2))
+  await page.locator('.circuit').getByRole('button', { name: 'Push-up' }).click()
+  await page.getByLabel('Move through the rep').fill('0')
+  const inset = (await page.locator('dialog .figure-inset').boundingBox())!
+  const svg = (await page.locator('dialog .figure svg').first().boundingBox())!
+  expect(inset.x + inset.width).toBeLessThan(svg.x + svg.width * 0.6) // the head is on the right
+  await page.locator('dialog .figure').screenshot({ path: 'test-results/screens/push-up-top.png' })
+})
 
 test('half speed takes twice as long, and pause holds still', async ({ page }) => {
   await start(page, dayOf(1, 4))
