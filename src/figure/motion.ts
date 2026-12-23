@@ -1,7 +1,9 @@
-import { solve, type Joints, type Pose } from './skeleton'
+import { solve, type HandSpace, type Joints, type Pose } from './skeleton'
 import type { V3 } from './vec'
 
 export interface Box { from: V3; to: V3 }
+/** A padded board running from a to b, for benches set at an angle. a and b are on its top surface. */
+export interface Slab { a: V3; b: V3 }
 
 /** Turn and tilt of the camera in degrees. Turn 0 is a pure side view; tilt 90 looks straight down. */
 export interface View { turn: number; tilt: number; center: V3; height: number }
@@ -12,9 +14,22 @@ export interface Animation {
   above?: View
   /** Marks the angle between the upper arm and the body as the rep reaches the turnaround */
   elbowAngle?: number
-  handSpace?: 'world' | 'torso'
-  dumbbells: 'pair' | 'near' | 'goblet'
-  bench?: { pad: Box; legs: Box[] }
+  handSpace?: HandSpace
+  /** 'neck' holds the shoulders still and lets the hips move */
+  anchor?: 'pelvis' | 'neck'
+  /** 'shared' is one dumbbell hanging from both hands along the grip direction */
+  dumbbells: 'pair' | 'near' | 'goblet' | 'shared' | 'none'
+  bench?: { pads: (Box | Slab)[]; legs: Box[] }
+  /** Radius of a stability ball, whose centre is in the key poses */
+  ball?: number
+  medicineBall?: boolean
+  band?: boolean
+  mat?: Box
+  wall?: Box
+  /** Marks the slope of an inclined bench */
+  benchAngle?: { at: V3; degrees: number }
+  /** Draws the straight line the body should make from shoulder to ankle */
+  bodyLine?: boolean
   /** Key moments. `at` runs from 0 (start of the rep) to 1 (the turnaround). */
   keys: (Pose & { at: number })[]
   /** Seconds going from 0 to 1, and back again */
@@ -67,11 +82,14 @@ function blend(xs: number[], values: Nested[], x: number): Nested {
 
 export function poseAt(a: Animation, p: number): Pose {
   const xs = a.keys.map((k) => k.at)
+  // Optional parts are either in every key or in none.
+  const maybe = <K extends keyof Pose>(k: K) => (a.keys[0][k] === undefined ? undefined : pick(k))
   const pick = <K extends keyof Pose>(k: K) => blend(xs, a.keys.map((key) => key[k] as Nested), p) as Pose[K]
   return {
     pelvis: pick('pelvis'), lean: pick('lean'), head: pick('head'), hands: pick('hands'), elbows: pick('elbows'),
     ankles: pick('ankles'), knees: pick('knees'), toes: pick('toes'), grips: pick('grips'),
+    low: maybe('low'), twist: maybe('twist'), shrug: maybe('shrug'), breath: maybe('breath'), ball: maybe('ball'),
   }
 }
 
-export const jointsAt = (a: Animation, seconds: number): Joints => solve(poseAt(a, phaseAt(a, seconds).p), a.handSpace)
+export const jointsAt = (a: Animation, seconds: number): Joints => solve(poseAt(a, phaseAt(a, seconds).p), a.handSpace, a.anchor)

@@ -5,7 +5,6 @@ Personal, single-user workout tracker. The full brief is `fitness-tracker-prompt
 ## Working agreement
 - Build in the brief's phases. After each review point: run tests, say what to try, wait for the user's OK.
 - Keep it simple; no unrequested features. Briefly explain TypeScript, React and database choices.
-- Make three animations first (goblet squat, one-arm row, flat press) and get approval before the other 26.
 - Capture and look at 12 frames per rep for every animation before showing it.
 - Test every screen with Playwright at 375 px and on desktop.
 - Small, labelled commits on a branch per phase, pushed to the private GitHub repo.
@@ -26,5 +25,5 @@ Personal, single-user workout tracker. The full brief is `fitness-tracker-prompt
 - **Snapshots.** Starting a workout copies its targets into the session. Program edits never change history.
 - **Exercise content is code** (`src/program/exercises.ts`), not database rows, so it works offline and updates with the app.
 - **Rest timer** stores its end time, so it is right after the phone locks or the app closes.
-- **Animations** compute joints in 3D and project to a flat SVG figure, so limbs keep their true length. To add one: add key poses in `src/figure/animations.ts`, run `npm run frames`, look at the image, then `npm test` checks reach, bend direction, planted feet and smoothness.
+- **Animations** compute joints in 3D and project to a flat SVG figure, so limbs keep their true length. To add one: add key poses in `src/figure/animations.ts`, run `npm run frames`, look at the image, then `npm test` checks reach, bend direction, planted hands and feet, smoothness and the cues. Equipment (benches, ball, band, mat, wall) and extra spine moves (`low`, `twist`, `shrug`) are options in `src/figure/motion.ts` and `skeleton.ts`. Only mark an angle in a view that shows it truthfully.
 - Wednesday starting weights are not in the brief; light defaults were chosen (squat to press 15, row 20, lunge 10, ball 8).

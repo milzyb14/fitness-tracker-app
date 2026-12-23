@@ -237,17 +237,28 @@ function Cues({ exerciseId }: { exerciseId: string }) {
 }
 
 function GuideSheet({ exerciseId, onClose }: { exerciseId: string; onClose: () => void }) {
-  const e = getExercise(exerciseId)
+  return <Sheet title={getExercise(exerciseId).name} onClose={onClose}><Guide exerciseId={exerciseId} /></Sheet>
+}
+
+/** Exercises that aren't lifted up and lowered down. */
+const RHYTHM: Record<string, [tempo: string, breathe: string]> = {
+  plank: ['Hold still for the whole time', 'Slow and steady, never hold your breath'],
+  'ball-twist': ['Slow and even, side to side', 'Out as you turn, in through the middle'],
+}
+
+function Guide({ exerciseId }: { exerciseId: string }) {
+  const { muscles } = getExercise(exerciseId)
+  const [tempo, breathe] = RHYTHM[exerciseId] ?? ['About 1 second up, 2–3 seconds down', 'Out on the effort, in on the way down']
   return (
-    <Sheet title={e.name} onClose={onClose}>
+    <>
       <FormAnimation exerciseId={exerciseId} controls />
       <Cues exerciseId={exerciseId} />
       <dl className="cues">
-        <dt>Feel it</dt><dd>{e.muscles[0]}, helped by {e.muscles.slice(1).join(' and ').toLowerCase()}</dd>
-        <dt>Tempo</dt><dd>About 1 second up, 2–3 seconds down</dd>
-        <dt>Breathe</dt><dd>Out on the effort, in on the way down</dd>
+        <dt>Feel it</dt><dd>{muscles[0]}{muscles.length > 1 && `, helped by ${muscles.slice(1).join(' and ').toLowerCase()}`}</dd>
+        <dt>Tempo</dt><dd>{tempo}</dd>
+        <dt>Breathe</dt><dd>{breathe}</dd>
       </dl>
-    </Sheet>
+    </>
   )
 }
 
@@ -362,7 +373,7 @@ function Circuit({ data }: { data: Data }) {
           <SetEditor exercise={getExercise(current.exerciseId)} values={valuesFor(current)} dumbbells={settings.dumbbells} technique={null}
             onChange={(v) => setChanges((c) => ({ ...c, [`${current.id}-${current.exerciseId}`]: v }))} />
           <button className="primary" onClick={() => setOpen(null)}>Use for next round</button>
-          <Cues exerciseId={current.exerciseId} />
+          <Guide exerciseId={current.exerciseId} />
           <NoteField label="Notes for this exercise" value={current.note} onSave={(n) => setExerciseNote(current.id, n)} />
           <button className="wide" onClick={() => setSwapping(true)}>Swap exercise</button>
         </Sheet>
