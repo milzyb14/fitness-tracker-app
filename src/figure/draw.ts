@@ -1,0 +1,156 @@
+import { jointsAt, type Animation, type Box } from './motion'
+import type { Joints } from './skeleton'
+import { across, add, cross, dot, mix, mul, sub, unit, type V3 } from './vec'
+
+export interface Shape { d: string; fill: string; depth: number; muscle?: boolean }
+type Ball = [center: V3, radius: number]
+type P2 = [number, number]
+
+const COLOR = {
+  skin: ['#d5dadd', '#9da5ab'], top: '#a9b6be', cloth: ['#4b5862', '#38424a'], shoe: ['#f3f1ea', '#b7bbbd'], hair: '#5b6670',
+  floor: '#293036', pad: '#46525c', frame: '#6f7b84', iron: '#8b969e', ironDark: '#59646c', main: '#ff7a4d', assist: '#e8b09a',
+}
+
+/** Turns 3D points into flat ones with an orthographic camera, so size doesn't change with depth. */
+function camera(view: Animation['view']) {
+  const [t, e] = [view.turn * Math.PI / 180, view.tilt * Math.PI / 180]
+  const right: V3 = [Math.cos(t), 0, -Math.sin(t)]
+  const toward: V3 = [Math.sin(t) * Math.cos(e), Math.sin(e), Math.cos(t) * Math.cos(e)]
+  const up = cross(toward, right)
+  return {
+    flat: (p: V3): P2 => { const q = sub(p, view.center); return [dot(q, right), -dot(q, up)] },
+    depth: (p: V3) => dot(p, toward),
+  }
+}
+
+/** Outline around a set of points: the smallest convex shape containing them all. */
+function hull(points: P2[]): string {
+  const pts = points.toSorted((a, b) => a[0] - b[0] || a[1] - b[1])
+  const half = (list: P2[]) => {
+    const out: P2[] = []
+    for (const p of list) {
+      while (out.length > 1) {
+        const [a, b] = [out.at(-2)!, out.at(-1)!]
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break
+        out.pop()
+      }
+      out.push(p)
+    }
+    return out.slice(0, -1)
+  }
+  return `M${[...half(pts), ...half(pts.toReversed())].map((p) => p.map((n) => n.toFixed(1)).join(' ')).join('L')}Z`
+}
+
+const CIRCLE = Array.from({ length: 20 }, (_, i) => [Math.cos(i * Math.PI / 10), Math.sin(i * Math.PI / 10)])
+
+/** Every shape in one frame, sorted back to front. `muscles` is listed main mover first. */
+export function drawFrame(a: Animation, seconds: number, muscles: string[]): Shape[] {
+  const j = jointsAt(a, seconds)
+  const cam = camera(a.view)
+  const shapes: Shape[] = []
+  const put = (points: P2[], fill: string, depth: number) => shapes.push({ d: hull(points), fill, depth })
+  const middle = (b: Ball[]) => b.reduce((s, [c]) => s + cam.depth(c), 0) / b.length
+  const blob = (balls: Ball[], fill: string, depth = middle(balls)) => {
+    put(balls.flatMap(([c, r]) => { const [x, y] = cam.flat(c); return CIRCLE.map(([u, v]): P2 => [x + u * r, y + v * r]) }), fill, depth)
+    return depth
+  }
+  const rod = (from: V3, to: V3, r: number, fill: string, depth: number) => {
+    const axis = unit(sub(to, from))
+    const u = across(Math.abs(axis[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], axis)
+    const v = cross(axis, u)
+    put([from, to].flatMap((c) => CIRCLE.map(([p, q]) => cam.flat(add(c, add(mul(u, p * r), mul(v, q * r)))))), fill, depth)
+  }
+  const box = (b: Box, fill: string, depth: number) =>
+    put([0, 1, 2, 3, 4, 5, 6, 7].map((i) => cam.flat([(i & 1 ? b.to : b.from)[0], (i & 2 ? b.to : b.from)[1], (i & 4 ? b.to : b.from)[2]])), fill, depth)
+  const dumbbell = (c: V3, axis: V3, depth: number) => {
+    const at = (k: number) => add(c, mul(axis, k))
+    const ends = [[-14, -6], [6, 14]].sort((p, q) => cam.depth(at(p[0])) - cam.depth(at(q[0])))
+    rod(at(ends[0][0]), at(ends[0][1]), 7, COLOR.iron, depth - 0.02)
+    rod(at(-7), at(7), 1.8, COLOR.ironDark, depth - 0.01)
+    rod(at(ends[1][0]), at(ends[1][1]), 7, COLOR.iron, depth)
+    const face = cam.depth(at(ends[1][0])) > cam.depth(at(ends[1][1])) ? ends[1][0] : ends[1][1]
+    rod(at(face), at(face * 1.001), 4.5, COLOR.ironDark, depth + 0.005)
+  }
+  /** Highlights a muscle just above the body part it belongs to. */
+  const muscle = (name: string, balls: Ball[], depth: number) => {
+    const rank = muscles.indexOf(name)
+    if (rank === -1) return
+    blob(balls, rank === 0 ? COLOR.main : COLOR.assist, depth + 0.004 - rank * 0.001)
+    shapes.at(-1)!.muscle = true
+  }
+
+  // Floor
+  const [cx, , cz] = a.view.center
+  put(CIRCLE.map(([u, v]) => cam.flat([cx + u * a.view.height * 0.6, 0, cz + v * 62])), COLOR.floor, -999)
+
+  if (a.bench) {
+    const padDepth = Math.min(cam.depth(mix(a.bench.pad.from, a.bench.pad.to, 0.5)), cam.depth(j.pelvis)) - 30
+    for (const leg of a.bench.legs) box(leg, COLOR.frame, padDepth - 1)
+    box(a.bench.pad, COLOR.pad, padDepth)
+  }
+
+  const torsoDepth = cam.depth(mix(j.pelvis, j.neck, 0.5))
+  body(j, torsoDepth)
+  for (const k of [0, 1] as const) { leg(j, k); arm(j, k) }
+
+  if (a.dumbbells === 'goblet') {
+    const top = mix(j.hands[0], j.hands[1], 0.5)
+    dumbbell(add(top, mul(j.up, -11)), j.up, Math.max(cam.depth(top), torsoDepth) + 1)
+  } else {
+    for (const k of a.dumbbells === 'near' ? [0] as const : [0, 1] as const) dumbbell(j.hands[k], j.grips[k], cam.depth(j.hands[k]) + 2)
+  }
+  return shapes.sort((p, q) => p.depth - q.depth)
+
+  function body(j: Joints, depth: number) {
+    const on = (up: number, front: number, z: number): V3 => add(add(add(j.pelvis, mul(j.up, up)), mul(j.front, front)), [0, 0, z])
+    blob([[j.neck, 5], [mix(j.neck, j.head, 0.7), 5]], COLOR.skin[0], depth - 0.5)
+    blob([[on(2, 0, 7), 9], [on(2, 0, -7), 9], [on(20, 0, 7), 8.5], [on(20, 0, -7), 8.5]], COLOR.cloth[0], depth - 0.02)
+    blob([[on(16, 0, 6), 9], [on(16, 0, -6), 9], [on(36, 1, 10), 10], [on(36, 1, -10), 10], [on(46, 0, 12), 6], [on(46, 0, -12), 6]], COLOR.top, depth)
+    const near = cam.depth([0, 0, 1]) >= 0 ? 1 : -1
+    if (cam.depth(j.front) > -0.3) {
+      muscle('Chest', [[on(38, 6, 9), 6.5], [on(39, 7, 2), 6], [on(41, 5, 13), 4.5]], depth)
+      muscle('Abs', [[on(28, 6, 2), 5], [on(12, 6, 2), 4.5]], depth)
+    }
+    muscle('Back', [[on(40, -4, 11 * near), 6], [on(28, -4, 10 * near), 6.5], [on(16, -3, 7 * near), 4]], depth)
+    const headDepth = cam.depth(j.head)
+    blob([[add(j.head, mul(j.headUp, 2)), 9.4], [add(add(j.head, mul(j.headUp, -6)), mul(j.face, 3.5)), 5.2]], COLOR.skin[0], headDepth)
+    blob([[add(add(j.head, mul(j.headUp, 8.5)), mul(j.face, 1)), 3.6], [add(add(j.head, mul(j.headUp, 7.5)), mul(j.face, -3)), 4.6], [add(add(j.head, mul(j.headUp, 1)), mul(j.face, -7)), 3]], COLOR.hair, headDepth + 0.01)
+  }
+
+  function leg(j: Joints, k: 0 | 1) {
+    const [hip, knee, ankle, toe] = [j.hips[k], j.knees[k], j.ankles[k], j.toes[k]]
+    const bend = across(sub(knee, mix(hip, ankle, 0.5)), unit(sub(knee, hip)))
+    const shinFront = across(sub(knee, mix(hip, ankle, 0.5)), unit(sub(ankle, knee)))
+    const thigh = blob([[hip, 9], [mix(hip, knee, 0.5), 8.2], [knee, 6]], COLOR.skin[k])
+    blob([[hip, 9.6], [mix(hip, knee, 0.55), 8.6]], COLOR.cloth[k], thigh + 0.002)
+    muscle('Quads', [[add(mix(hip, knee, 0.35), mul(bend, 2.6)), 5.6], [add(mix(hip, knee, 0.8), mul(bend, 1.8)), 4.4]], thigh)
+    muscle('Hamstrings', [[add(mix(hip, knee, 0.3), mul(bend, -3.5)), 4.6], [add(mix(hip, knee, 0.8), mul(bend, -2.5)), 3.4]], thigh)
+    muscle('Glutes', [[add(hip, mul(j.front, -2.6)), 6.4], [add(add(hip, mul(j.front, -2.4)), mul(j.up, 3)), 5]], thigh)
+    const shin = blob([[knee, 5.8], [add(mix(knee, ankle, 0.3), mul(shinFront, -1.5)), 6], [ankle, 3.8]], COLOR.skin[k], cam.depth(mix(knee, ankle, 0.5)))
+    muscle('Calves', [[add(mix(knee, ankle, 0.22), mul(shinFront, -3)), 3.8], [add(mix(knee, ankle, 0.5), mul(shinFront, -2.2)), 3]], shin)
+    // The sole faces away from the shin; built this way it also works for a foot pointed back in a kneel.
+    const forward = unit(sub(toe, ankle))
+    const sole = across(sub(unit(sub(ankle, knee)), mul(shinFront, 0.6)), forward)
+    const heel = add(add(ankle, mul(forward, -3)), mul(sole, 4.6))
+    blob([[ankle, 4.2], [heel, 4.2], [toe, 3.2]], COLOR.shoe[k], shin + 0.5)
+  }
+
+  function arm(j: Joints, k: 0 | 1) {
+    const [shoulder, elbow, hand] = [j.shoulders[k], j.elbows[k], j.hands[k]]
+    const bend = across(sub(elbow, mix(shoulder, hand, 0.5)), unit(sub(elbow, shoulder)))
+    const upper = blob([[shoulder, 6.6], [mix(shoulder, elbow, 0.5), 5.4], [elbow, 4.3]], COLOR.skin[k])
+    if (k === 1 && a.dumbbells === 'near') return forearm()
+    muscle('Triceps', [[add(mix(shoulder, elbow, 0.35), mul(bend, 1.8)), 3.8], [add(mix(shoulder, elbow, 0.75), mul(bend, 1.2)), 2.8]], upper)
+    muscle('Biceps', [[add(mix(shoulder, elbow, 0.4), mul(bend, -1.8)), 3.6], [add(mix(shoulder, elbow, 0.75), mul(bend, -1.4)), 2.8]], upper)
+    muscle('Front delts', [[add(shoulder, mul(j.front, 1.5)), 4.6], [mix(shoulder, elbow, 0.22), 3.8]], upper)
+    forearm()
+
+    function forearm() {
+      const fore = blob([[elbow, 4.3], [mix(elbow, hand, 0.3), 4.6], [hand, 3]], COLOR.skin[k], cam.depth(mix(elbow, hand, 0.5)) + 0.5)
+      blob([[hand, 4.4]], COLOR.skin[k], Math.max(fore, cam.depth(hand)) + 2.5)
+    }
+  }
+}
+
+/** Every animation is drawn at 3:2, so the page never jumps between exercises. */
+export const viewBox = ({ view: { height: h } }: Animation): string => `${-h * 0.75} ${-h / 2} ${h * 1.5} ${h}`
