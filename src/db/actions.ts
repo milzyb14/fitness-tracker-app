@@ -120,6 +120,8 @@ export async function swapExercise(se: SessionExercise, toId: string, session: S
   })
 }
 
+export const saveCues = (exerciseId: string, cues: string) => db.guides.put({ id: exerciseId, cues, deleted: false, ...touch() })
+
 export type CardioValues = Pick<Cardio, 'type' | 'minutes' | 'speed' | 'incline' | 'distance' | 'effort' | 'intervals'>
 
 export async function saveCardio(session: Session, values: CardioValues, id?: string): Promise<void> {

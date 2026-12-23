@@ -68,6 +68,9 @@ export interface Cardio extends Row {
   intervals: number | null
 }
 
+/** What I add to an exercise's built-in guide. The id is the exercise id. */
+export interface GuideNote extends Row { cues: string }
+
 export interface RestTimer { key: 'rest'; endsAt: number; seconds: number; label: string }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -87,6 +90,7 @@ export const db = new Dexie('fitness-tracker') as Dexie & {
   sessionExercises: EntityTable<SessionExercise, 'id'>
   sets: EntityTable<SetRow, 'id'>
   cardio: EntityTable<Cardio, 'id'>
+  guides: EntityTable<GuideNote, 'id'>
   /** This device only, never synced */
   local: EntityTable<RestTimer, 'key'>
 }
@@ -102,6 +106,9 @@ db.version(1).stores({
   cardio: 'id, sessionId, date',
   local: 'key',
 })
+
+// Version 2 only adds a table; everything already saved stays as it is.
+db.version(2).stores({ guides: 'id' })
 
 /** Runs once, when the database is first created on this device. */
 db.on('populate', (tx) => {
