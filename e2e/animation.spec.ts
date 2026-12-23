@@ -25,7 +25,7 @@ for (const [name, weekday] of MADE) {
       await page.locator('dialog .figure-stage').screenshot({ path: `test-results/app-frames/${info.project.name}-${name}-${String(i + 1).padStart(2, '0')}.png` })
     }
     expect(seen.size).toBeGreaterThanOrEqual(10) // the pause at the turnaround repeats a pose
-    await expect(page.getByRole('button', { name: 'Play' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
     const svg = (await page.locator('dialog .figure svg').first().boundingBox())!
     const label = (await page.locator('dialog .figure-label').boundingBox())!
     expect(label.y).toBeGreaterThanOrEqual(svg.y + svg.height - 1) // never covers the feet
@@ -80,9 +80,9 @@ test('half speed takes twice as long, and pause holds still', async ({ page }) =
   const slider = page.getByLabel('Move through the rep')
   const travel = async () => {
     await slider.fill('100')
-    await page.getByRole('button', { name: 'Play' }).click()
+    await page.getByRole('button', { name: 'Play', exact: true }).click()
     await page.clock.runFor(1000)
-    await page.getByRole('button', { name: 'Pause' }).click()
+    await page.getByRole('button', { name: 'Pause', exact: true }).click()
     return Number(await slider.inputValue()) - 100
   }
   const full = await travel()
@@ -102,7 +102,7 @@ test('starts paused when the phone asks for reduced motion', async ({ page }) =>
   await page.clock.runFor(1500)
   expect(await pose(page)).toBe(before)
   await page.getByRole('button', { name: /Open form guide/ }).click()
-  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible()
 })
 
 test('animations play in airplane mode', async ({ page, context }) => {
