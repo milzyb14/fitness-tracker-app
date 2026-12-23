@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie'
 import type { Day } from '../lib/dates'
 import { SEED_DAYS, SEED_EXERCISES } from '../program/seed'
 import type { CardioPlan, ProgramDay, ProgramExercise, Target } from '../program/types'
+import type { Video } from '../program/videos'
 
 /** Every synced row carries these. Deleting sets a flag so the deletion itself can sync. */
 interface Row { id: string; updatedAt: number; deleted: boolean }
@@ -69,7 +70,11 @@ export interface Cardio extends Row {
 }
 
 /** What I add to an exercise's built-in guide. The id is the exercise id. */
-export interface GuideNote extends Row { cues: string }
+export interface GuideNote extends Row {
+  cues: string
+  /** My own video or loop times; missing or null means use the approved one */
+  video?: Video | null
+}
 
 export interface RestTimer { key: 'rest'; endsAt: number; seconds: number; label: string }
 

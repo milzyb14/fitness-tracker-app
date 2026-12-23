@@ -4,6 +4,7 @@ import { db } from '../db/db'
 import { getExercise } from '../program/exercises'
 import { photosFor } from '../program/photos'
 import { FormAnimation } from './FormAnimation'
+import { FormVideo } from './FormVideo'
 import { NoteField } from './NoteField'
 import { Sheet } from './Sheet'
 
@@ -29,7 +30,7 @@ const RHYTHM: Record<string, [tempo: string, breathe: string]> = {
 }
 
 export function Guide({ exerciseId }: { exerciseId: string }) {
-  const { name, muscles } = getExercise(exerciseId)
+  const { muscles } = getExercise(exerciseId)
   const [tempo, breathe] = RHYTHM[exerciseId] ?? ['About 1 second up, 2–3 seconds down', 'Out on the effort, in on the way down']
   return (
     <>
@@ -40,10 +41,9 @@ export function Guide({ exerciseId }: { exerciseId: string }) {
         <dt>Tempo</dt><dd>{tempo}</dd>
         <dt>Breathe</dt><dd>{breathe}</dd>
       </dl>
+      <FormVideo key={exerciseId} exerciseId={exerciseId} />
       <Photos exerciseId={exerciseId} />
       <MyCues exerciseId={exerciseId} />
-      <a className="button wide" target="_blank" rel="noopener noreferrer"
-        href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} proper form`)}`}>Search YouTube for form videos</a>
     </>
   )
 }
