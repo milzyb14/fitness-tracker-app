@@ -1,21 +1,22 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { CardioCard } from '../components/CardioCard'
 import { FormAnimation, hasAnimation } from '../components/FormAnimation'
 import { Cues, Guide, GuideSheet } from '../components/Guide'
 import { NoteField } from '../components/NoteField'
 import { RestBar } from '../components/RestBar'
+import { PainButton, PainNote } from '../components/Pain'
 import { kindName, SetEditor } from '../components/SetEditor'
 import { Sheet } from '../components/Sheet'
 import {
-  deleteSet, deleteWorkout, finishWorkout, lastPerformance, logSets, setExerciseNote, setSessionNote,
+  deleteSet, deleteWorkout, finishWorkout, logSets, performances, setExerciseNote, setSessionNote,
   swapExercise, updateSet, type SetValues,
 } from '../db/actions'
 import { db, type Cardio, type Session, type SessionExercise, type SetRow, type Settings } from '../db/db'
 import { unlockSound } from '../lib/alert'
 import { formatDay } from '../lib/dates'
 import { go, useWakeLock } from '../lib/hooks'
-import { suggest } from '../lib/suggest'
+import { dropWeight, suggest, type Suggestion } from '../lib/suggest'
 import { getExercise, searchExercises } from '../program/exercises'
 import { formatTarget, weekLabel } from '../program/schedule'
 
@@ -25,6 +26,8 @@ interface Data {
   sets: SetRow[]
   cardio: Cardio[]
   settings: Settings
+  /** Ids of exercises I marked as painful */
+  painful: Set<string>
 }
 
 const alive = (r: { deleted: boolean }) => !r.deleted
@@ -36,6 +39,9 @@ export function describeSet(s: SetRow): string {
   return `${load} × ${s.reps}${e.unit === 'sec' ? ' sec' : ''}`
 }
 
+const loadText = (exerciseId: string, { weight }: Suggestion) =>
+  weight !== null ? `${weight} lb` : getExercise(exerciseId).load === 'band' ? 'Band' : 'Bodyweight'
+
 export function Workout({ id }: { id: string }) {
   const data = useLiveQuery(async (): Promise<Data | null> => {
     const session = await db.sessions.get(id)
@@ -46,6 +52,7 @@ export function Workout({ id }: { id: string }) {
       sets: (await db.sets.where('sessionId').equals(id).sortBy('loggedAt')).filter(alive),
       cardio: await db.cardio.where('sessionId').equals(id).filter(alive).toArray(),
       settings: (await db.settings.get('me'))!,
+      painful: new Set((await db.guides.filter((g) => Boolean(g.painful) && !g.deleted).toArray()).map((g) => g.id)),
     }
   }, [id])
   const [finishing, setFinishing] = useState(false)
@@ -110,17 +117,21 @@ function Lift({ data, se, next }: { data: Data; se: SessionExercise; next: { lab
   const { target } = se
   const sets = data.sets.filter((s) => s.sessionExerciseId === se.id)
   const work = sets.filter((s) => s.kind === 'work')
-  const last = useLiveQuery(() => lastPerformance(se.exerciseId, session.startedAt ?? 0), [se.exerciseId, session.startedAt])
+  const history = useLiveQuery(() => performances(se.exerciseId, session.startedAt ?? 0), [se.exerciseId, session.startedAt])
   const [extra, setExtra] = useState<SetValues['kind'] | null>(null)
   const [editing, setEditing] = useState<SetRow | null>(null)
   const [swapping, setSwapping] = useState(false)
   const [guide, setGuide] = useState(false)
-  if (!last) return null
+  if (!history) return null
 
-  const suggestion = suggest(target, last)
+  const painful = data.painful.has(se.exerciseId)
+  const last = history.at(-1)?.sets ?? []
+  const suggestion = suggest({ exercise, target, week: session.week, history, dumbbells: settings.dumbbells, painful })
   const previous = work.at(-1)
   const complete = work.length >= target.sets
   const kind = extra ?? 'work'
+  const heaviestToday = work.length && work.some((s) => s.weight !== null) ? Math.max(...work.map((s) => s.weight ?? 0)) : null
+  const weight = kind === 'drop' ? dropWeight(session.week, heaviestToday, history, settings.dumbbells) : previous ? previous.weight : suggestion.weight
 
   const log = async (values: SetValues) => {
     unlockSound()
@@ -138,6 +149,7 @@ function Lift({ data, se, next }: { data: Data; se: SessionExercise; next: { lab
         <h2 className="lift-name">{exercise.name}</h2>
         <p className="target"><b>{target.sets} × {formatTarget(target)}</b><span>{exercise.muscles.join(', ')}</span></p>
         {se.exerciseId !== se.plannedExerciseId && <p className="muted">Swapped from {getExercise(se.plannedExerciseId).name.toLowerCase()}</p>}
+        {painful && <PainNote exerciseId={se.exerciseId} onSwap={() => setSwapping(true)} />}
         {hasAnimation(se.exerciseId) && (
           <button className="figure-button" aria-label={`Open form guide for ${exercise.name}`} onClick={() => setGuide(true)}>
             <FormAnimation exerciseId={se.exerciseId} />
@@ -145,12 +157,14 @@ function Lift({ data, se, next }: { data: Data; se: SessionExercise; next: { lab
         )}
         <dl className="history">
           <dt>Last time</dt><dd>{last.length ? last.filter((s) => s.kind !== 'warmup').map(describeSet).join(', ') : 'Nothing logged yet'}</dd>
-          <dt>Try</dt><dd>{suggestion.weight === null ? (exercise.load === 'band' ? 'Band' : 'Bodyweight') : `${suggestion.weight} lb`}. {suggestion.reason}</dd>
         </dl>
         <SetList sets={sets} onEdit={setEditing} />
         <Cues exerciseId={se.exerciseId} />
         <NoteField label="Notes for this exercise" value={se.note} onSave={(n) => setExerciseNote(se.id, n)} />
-        <button className="wide" onClick={() => setSwapping(true)}>Swap exercise</button>
+        {!painful && <div className="row">
+          <button onClick={() => setSwapping(true)}>Swap exercise</button>
+          <PainButton exerciseId={se.exerciseId} />
+        </div>}
       </main>
       <div className="dock">
         <RestBar />
@@ -165,9 +179,10 @@ function Lift({ data, se, next }: { data: Data; se: SessionExercise; next: { lab
             <button className="quiet" onClick={() => setExtra('work')}>Add another set</button>
           </div>
         ) : (
-          <LogForm key={`${sets.length}-${kind}`} exerciseId={se.exerciseId} settings={settings} technique={target.technique}
+          <LogForm key={`${sets.length}-${kind}`}
+            hint={kind === 'work' && <p className="try"><b>Try {loadText(se.exerciseId, suggestion).toLowerCase()} × {suggestion.reps}{target.unit === 'sec' && ' sec'}.</b> {suggestion.reason}</p>} exerciseId={se.exerciseId} settings={settings} technique={target.technique}
             title={kind === 'work' ? `Set ${work.length + 1}${work.length < target.sets ? ` of ${target.sets}` : ''}` : kindName(kind)}
-            initial={{ kind, weight: previous ? previous.weight : suggestion.weight, reps: suggestion.reps, rir: 2 }}
+            initial={{ kind, weight, reps: suggestion.reps, rir: 2 }}
             onLog={log} onCancel={extra ? () => setExtra(null) : undefined} />
         )}
       </div>
@@ -178,7 +193,8 @@ function Lift({ data, se, next }: { data: Data; se: SessionExercise; next: { lab
   )
 }
 
-function LogForm({ exerciseId, settings, technique, title, initial, onLog, onCancel }: {
+function LogForm({ hint, exerciseId, settings, technique, title, initial, onLog, onCancel }: {
+  hint: ReactNode
   exerciseId: string; settings: Settings; technique: SessionExercise['target']['technique']; title: string
   initial: SetValues; onLog: (v: SetValues) => Promise<void>; onCancel?: () => void
 }) {
@@ -190,6 +206,7 @@ function LogForm({ exerciseId, settings, technique, title, initial, onLog, onCan
   }
   return (
     <div className="dock-body">
+      {hint}
       <SetEditor exercise={getExercise(exerciseId)} values={values} onChange={setValues} dumbbells={settings.dumbbells} technique={technique} />
       <button className="primary" disabled={busy || values.reps === 0} onClick={() => void submit()}>
         {values.kind === 'warmup' ? 'Log warm-up' : `Log ${title.toLowerCase()}`}
@@ -252,8 +269,8 @@ function SwapSheet({ se, session, onClose }: { se: SessionExercise; session: Ses
 
 function Circuit({ data }: { data: Data }) {
   const { session, exercises, sets, settings } = data
-  const last = useLiveQuery(async () => {
-    const entries = await Promise.all(exercises.map(async (e) => [e.id, await lastPerformance(e.exerciseId, session.startedAt ?? 0)] as const))
+  const history = useLiveQuery(async () => {
+    const entries = await Promise.all(exercises.map(async (e) => [e.id, await performances(e.exerciseId, session.startedAt ?? 0)] as const))
     return new Map(entries)
   }, [exercises.map((e) => e.exerciseId).join(), session.startedAt])
   const [changes, setChanges] = useState<Record<string, SetValues>>({})
@@ -261,15 +278,19 @@ function Circuit({ data }: { data: Data }) {
   const [editing, setEditing] = useState<SetRow | null>(null)
   const [swapping, setSwapping] = useState(false)
   const [busy, setBusy] = useState(false)
-  if (!last) return null
+  if (!history) return null
 
   const total = exercises[0]?.target.sets ?? 0
   const rounds = Math.max(0, ...exercises.map((e) => workSets(sets, e).length))
+  const suggestionFor = (se: SessionExercise) => suggest({
+    exercise: getExercise(se.exerciseId), target: se.target, week: session.week, history: history.get(se.id) ?? [],
+    dumbbells: settings.dumbbells, painful: data.painful.has(se.exerciseId),
+  })
   const valuesFor = (se: SessionExercise): SetValues => {
     const changed = changes[`${se.id}-${se.exerciseId}`]
     if (changed) return changed
     const previous = workSets(sets, se).findLast((s) => s.exerciseId === se.exerciseId)
-    const s = suggest(se.target, last.get(se.id) ?? [])
+    const s = suggestionFor(se)
     return { kind: 'work', weight: previous ? previous.weight : s.weight, reps: previous?.reps ?? s.reps, rir: 2 }
   }
   const logRound = async () => {
@@ -328,9 +349,14 @@ function Circuit({ data }: { data: Data }) {
           <SetEditor exercise={getExercise(current.exerciseId)} values={valuesFor(current)} dumbbells={settings.dumbbells} technique={null}
             onChange={(v) => setChanges((c) => ({ ...c, [`${current.id}-${current.exerciseId}`]: v }))} />
           <button className="primary" onClick={() => setOpen(null)}>Use for next round</button>
+          <p className="muted">Try {loadText(current.exerciseId, suggestionFor(current)).toLowerCase()} × {suggestionFor(current).reps}. {suggestionFor(current).reason}</p>
+          {data.painful.has(current.exerciseId) && <PainNote exerciseId={current.exerciseId} onSwap={() => setSwapping(true)} />}
           <Guide exerciseId={current.exerciseId} />
           <NoteField label="Notes for this exercise" value={current.note} onSave={(n) => setExerciseNote(current.id, n)} />
-          <button className="wide" onClick={() => setSwapping(true)}>Swap exercise</button>
+          {!data.painful.has(current.exerciseId) && <div className="row">
+            <button onClick={() => setSwapping(true)}>Swap exercise</button>
+            <PainButton exerciseId={current.exerciseId} />
+          </div>}
         </Sheet>
       )}
       {current && swapping && <SwapSheet se={current} session={session} onClose={() => { setSwapping(false); setOpen(null) }} />}

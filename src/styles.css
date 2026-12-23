@@ -127,7 +127,7 @@ dd { overflow-wrap: anywhere; }
 .figure-stage { background: var(--mat); border-radius: 16px; overflow: hidden; }
 .figure-stage svg { display: block; width: 100%; aspect-ratio: 3 / 2; }
 /* Shrinks on short screens so the logging buttons never cover the figure. */
-.figure-button svg { aspect-ratio: auto; height: clamp(110px, 100dvh - 565px, 215px); }
+.figure-button svg { aspect-ratio: auto; height: clamp(92px, 100dvh - 612px, 215px); }
 .figure-view { position: relative; }
 /* Each picture's share of the width is its flex-grow, so both are drawn to the same height. */
 .figure-pair { display: flex; }
@@ -135,7 +135,7 @@ dd { overflow-wrap: anywhere; }
 .figure-pair figure + figure { border-left: 1px solid var(--edge); }
 .figure-pair svg { aspect-ratio: auto; height: 100%; }
 .figure-stage .figure-pair { aspect-ratio: 3 / 2; }
-.figure-button .figure-pair { aspect-ratio: auto; height: clamp(110px, 100dvh - 565px, 215px); }
+.figure-button .figure-pair { aspect-ratio: auto; height: clamp(92px, 100dvh - 612px, 215px); }
 .figure-pair figcaption { position: absolute; bottom: 2px; left: 8px; color: var(--dust); font-size: 13px; }
 .figure .figure-inset { position: absolute; top: 8px; right: 8px; height: 44%; aspect-ratio: 3 / 2; border-radius: 10px; overflow: hidden; background: var(--floor); }
 .figure-inset[data-side='left'] { right: auto; left: 8px; }
@@ -158,6 +158,10 @@ dd { overflow-wrap: anywhere; }
 .video, .video-edit { display: grid; gap: var(--gap); }
 .video-box { aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #000; }
 .video-box iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+.try { font-size: 15px; line-height: 20px; color: var(--dust); }
+.try b { color: var(--chalk); }
+.pain { display: grid; gap: var(--gap); border: 1px solid var(--red); border-radius: 12px; padding: 12px; }
 
 /* Sheets and forms */
 dialog { border: 0; padding: 0; color: inherit; background: var(--floor); width: 100%; max-width: 560px; max-height: 88dvh; margin: auto auto 0; border-radius: 20px 20px 0 0; overscroll-behavior: contain; }

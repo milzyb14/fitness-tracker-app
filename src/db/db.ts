@@ -74,6 +74,8 @@ export interface GuideNote extends Row {
   cues: string
   /** My own video or loop times; missing or null means use the approved one */
   video?: Video | null
+  /** Stays on until I turn it off; stops suggestions from going up */
+  painful?: boolean
 }
 
 export interface RestTimer { key: 'rest'; endsAt: number; seconds: number; label: string }

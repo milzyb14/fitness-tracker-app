@@ -1,6 +1,7 @@
 import type { Day } from '../lib/dates'
 import { getExercise } from '../program/exercises'
 import { cardioFor, slotKey, targetFor, type Slot } from '../program/schedule'
+import type { Performance } from '../lib/suggest'
 import type { Target } from '../program/types'
 import type { Video } from '../program/videos'
 import { db, type Cardio, type GuideNote, type Session, type SessionExercise, type SetRow, type Settings } from './db'
@@ -122,11 +123,12 @@ export async function swapExercise(se: SessionExercise, toId: string, session: S
 }
 
 /** Changes one part of my guide notes and keeps the rest. */
-const saveGuide = (id: string, change: Partial<Pick<GuideNote, 'cues' | 'video'>>) => db.transaction('rw', db.guides, async () => {
+const saveGuide = (id: string, change: Partial<Pick<GuideNote, 'cues' | 'video' | 'painful'>>) => db.transaction('rw', db.guides, async () => {
   await db.guides.put({ cues: '', ...(await db.guides.get(id)), ...change, id, deleted: false, ...touch() })
 })
 export const saveCues = (exerciseId: string, cues: string) => saveGuide(exerciseId, { cues })
 export const saveVideo = (exerciseId: string, video: Video | null) => saveGuide(exerciseId, { video })
+export const setPainful = (exerciseId: string, painful: boolean) => saveGuide(exerciseId, { painful })
 
 export type CardioValues = Pick<Cardio, 'type' | 'minutes' | 'speed' | 'incline' | 'distance' | 'effort' | 'intervals'>
 
@@ -149,10 +151,18 @@ export async function saveSettings(changes: Partial<Omit<Settings, 'id'>>, shift
   })
 }
 
-/** Sets from the most recent earlier workout that included this exercise. */
-export async function lastPerformance(exerciseId: string, before: number): Promise<SetRow[]> {
+/** Every earlier workout that included this exercise, oldest first, with what was asked for that day. */
+export async function performances(exerciseId: string, before: number): Promise<(Omit<Performance, 'sets'> & { sets: SetRow[] })[]> {
   const sets = await db.sets.where('exerciseId').equals(exerciseId)
     .filter((s) => !s.deleted && s.loggedAt < before).sortBy('loggedAt')
-  const last = sets.at(-1)
-  return last ? sets.filter((s) => s.sessionId === last.sessionId) : []
+  const found = await Promise.all([...new Set(sets.map((s) => s.sessionId))].map(async (sessionId) => {
+    const own = sets.filter((s) => s.sessionId === sessionId)
+    const session = await db.sessions.get(sessionId)
+    const row = await db.sessionExercises.get(own[0].sessionExerciseId)
+    if (!session || !row) return []
+    // If I swapped partway through, the earlier sets were done to the original target.
+    const target = row.exerciseId !== exerciseId && row.plannedExerciseId === exerciseId ? row.planned : row.target
+    return [{ week: session.week, target, sets: own }]
+  }))
+  return found.flat()
 }

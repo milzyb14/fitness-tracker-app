@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as a from '../src/db/actions'
-import { db, type SetRow } from '../src/db/db'
+import { db } from '../src/db/db'
 import { addDays } from '../src/lib/dates'
 import { weekStatus, workoutsOn } from '../src/lib/day-view'
-import { stepWeight, suggest } from '../src/lib/suggest'
+import { stepWeight } from '../src/lib/suggest'
 
 const START = '2026-12-28'
 const MON = { week: 1, weekday: 0 }
@@ -73,7 +73,7 @@ describe('workouts', () => {
     await a.logSets([{ exercise: (await exercises(id))[0], values: set(30) }], REST)
     await a.deleteWorkout(id)
     expect((await view(START)).workouts[0].session).toBeUndefined()
-    expect(await a.lastPerformance('flat-press', Infinity)).toEqual([])
+    expect(await a.performances('flat-press', Infinity)).toEqual([])
   })
 
   it('swaps an exercise but remembers what was planned', async () => {
@@ -90,13 +90,35 @@ describe('workouts', () => {
   })
 })
 
-describe('prefill', () => {
-  const target = { sets: 2, low: 12, high: 15, unit: 'reps', perSide: false, type: 'main', technique: null, startWeight: 25 } as const
-  it('uses the starting weight first, then the last working weight', () => {
-    expect(suggest(target, [])).toMatchObject({ weight: 25, reps: 13 })
-    const last = [{ kind: 'warmup', weight: 50 }, { kind: 'work', weight: 30 }, { kind: 'drop', weight: 15 }] as SetRow[]
-    expect(suggest(target, last).weight).toBe(30)
+describe('history for suggestions', () => {
+  it('returns earlier workouts in order, with the week and target of each', async () => {
+    for (const week of [1, 2]) {
+      const id = await a.startWorkout({ week, weekday: 0 }, addDays(START, (week - 1) * 7))
+      const [press] = await exercises(id)
+      await a.logSets([{ exercise: press, values: set(20 + week * 5) }], REST, week * 1000)
+      await a.finishWorkout(id)
+    }
+    const all = await a.performances('flat-press', Infinity)
+    expect(all.map((p) => [p.week, p.target.low, p.sets.map((s) => s.weight)])).toEqual([[1, 12, [25]], [2, 12, [30]]])
+    expect(await a.performances('flat-press', 2000)).toHaveLength(1) // never counts today's own sets
   })
+
+  it('keeps the original target for sets done before a swap', async () => {
+    const id = await a.startWorkout(MON, START)
+    const [press] = await exercises(id)
+    await a.logSets([{ exercise: press, values: set(25) }], REST, 1000)
+    await a.swapExercise(press, 'plank', (await db.sessions.get(id))!)
+    expect((await a.performances('flat-press', 2000))[0].target).toMatchObject({ unit: 'reps', low: 12 })
+  })
+
+  it('marking pain keeps my cues', async () => {
+    await a.saveCues('flat-press', 'Feet down')
+    await a.setPainful('flat-press', true)
+    expect(await db.guides.get('flat-press')).toMatchObject({ cues: 'Feet down', painful: true })
+  })
+})
+
+describe('weight buttons', () => {
   it('steps through the dumbbells you own', () => {
     expect(stepWeight(25, 1, [10, 25, 40], false)).toBe(40)
     expect(stepWeight(27, -1, [10, 25, 40], false)).toBe(25)
