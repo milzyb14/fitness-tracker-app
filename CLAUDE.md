@@ -15,6 +15,7 @@ Personal, single-user workout tracker. The full brief is `fitness-tracker-prompt
 - `npm run dev`: local dev server
 - `npm test`: unit tests (Vitest)
 - `npm run build`: typecheck and production build
+- `npm run frames -- goblet-squat`: 12 frames per rep into `test-results/frames/` (no name = all)
 - `npm run test:e2e`: Playwright against the production build (it builds first)
 
 ## Decisions
@@ -25,5 +26,5 @@ Personal, single-user workout tracker. The full brief is `fitness-tracker-prompt
 - **Snapshots.** Starting a workout copies its targets into the session. Program edits never change history.
 - **Exercise content is code** (`src/program/exercises.ts`), not database rows, so it works offline and updates with the app.
 - **Rest timer** stores its end time, so it is right after the phone locks or the app closes.
-- **Animations** compute joints in 3D and project to a flat SVG figure, so limbs keep their true length.
+- **Animations** compute joints in 3D and project to a flat SVG figure, so limbs keep their true length. To add one: add key poses in `src/figure/animations.ts`, run `npm run frames`, look at the image, then `npm test` checks reach, bend direction, planted feet and smoothness.
 - Wednesday starting weights are not in the brief; light defaults were chosen (squat to press 15, row 20, lunge 10, ball 8).
