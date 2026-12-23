@@ -67,7 +67,7 @@ export function Today() {
       {today > end && <p className="note">You’ve reached the end of the 14 weeks. Set a new start date in Settings to go again.</p>}
 
       {workouts.map((w) => (
-        <WorkoutCard key={`${w.slot.week}-${w.slot.weekday}`} workout={w} data={data} today={today} hasActive={Boolean(active)} />
+        <WorkoutCard key={w.session?.id ?? `${w.slot.week}-${w.slot.weekday}`} workout={w} data={data} today={today} hasActive={Boolean(active)} />
       ))}
       {movedAway && (
         <section className="card">

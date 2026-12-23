@@ -127,3 +127,24 @@ describe('weight buttons', () => {
     expect(stepWeight(null, 1, [10, 25, 40], true)).toBe(10)
   })
 })
+
+describe('the same slot changed on two offline devices', () => {
+  it.each([['aaa', 'zzz'], ['zzz', 'aaa']])('shows the finished workout, not the leftover move (%s)', async (moveId, doneId) => {
+    await a.rescheduleSlot(MON, '2026-12-30', 'planned')
+    const moved = (await db.sessions.toArray())[0]
+    await db.sessions.clear()
+    await db.sessions.bulkAdd([
+      { ...moved, id: moveId, updatedAt: 900 },
+      { ...moved, id: doneId, date: START, status: 'done', startedAt: 1, finishedAt: 2, updatedAt: 500 },
+    ])
+    expect((await view(START)).workouts.map((w) => w.session?.id)).toEqual([doneId])
+    expect((await view('2026-12-30')).workouts.some((w) => w.session?.id === moveId)).toBe(false)
+    expect(weekStatus(1, START, await db.programDays.toArray(), await db.sessions.toArray())[0].status).toBe('done')
+    expect(await a.startWorkout(MON, START)).toBe(doneId)
+  })
+  it('keeps both when both were trained', async () => {
+    const id = await a.startWorkout(MON, START)
+    await db.sessions.add({ ...(await db.sessions.get(id))!, id: 'second', status: 'done' })
+    expect((await view(START)).workouts).toHaveLength(2)
+  })
+})

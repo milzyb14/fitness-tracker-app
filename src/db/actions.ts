@@ -1,4 +1,5 @@
 import type { Day } from '../lib/dates'
+import { mainSession } from '../lib/day-view'
 import { getExercise } from '../program/exercises'
 import { cardioFor, slotKey, targetFor, type Slot } from '../program/schedule'
 import type { Performance } from '../lib/suggest'
@@ -10,7 +11,7 @@ const stamp = () => ({ id: crypto.randomUUID(), updatedAt: Date.now(), deleted: 
 const touch = () => ({ updatedAt: Date.now() })
 
 export async function sessionForSlot(slot: Slot): Promise<Session | undefined> {
-  return db.sessions.where('slot').equals(slotKey(slot)).filter((s) => !s.deleted).first()
+  return mainSession(await db.sessions.where('slot').equals(slotKey(slot)).toArray(), slotKey(slot))
 }
 
 async function sessionFromSlot(slot: Slot, date: Day, status: Session['status']): Promise<Session> {
@@ -58,8 +59,8 @@ export async function rescheduleSlot(slot: Slot, date: Day, status: 'planned' | 
 
 /** Puts a moved or skipped workout back on its original day. */
 export async function resetSlot(slot: Slot): Promise<void> {
-  const s = await sessionForSlot(slot)
-  if (s && (s.status === 'planned' || s.status === 'skipped')) await db.sessions.update(s.id, { deleted: true, ...touch() })
+  await db.sessions.where('slot').equals(slotKey(slot))
+    .and((s) => !s.deleted && (s.status === 'planned' || s.status === 'skipped')).modify({ deleted: true, ...touch() })
 }
 
 export async function finishWorkout(id: string): Promise<void> {
