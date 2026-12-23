@@ -91,6 +91,7 @@ dd { overflow-wrap: anywhere; }
 .set-row b { color: var(--green); width: 28px; }
 .set-row span { flex: 1; font-variant-numeric: tabular-nums; }
 .set-row em { color: var(--dust); font-size: 14px; }
+.sets .set-row:last-child { border-bottom: 0; }
 .dock { border-top: 1px solid var(--edge); }
 .dock-body { padding: 10px 16px 12px; display: grid; gap: 10px; }
 .set-editor { display: grid; gap: 10px; }
@@ -98,6 +99,7 @@ dd { overflow-wrap: anywhere; }
 .number { min-width: 0; display: grid; gap: 4px; align-content: start; }
 .number-label { color: var(--dust); font-size: 14px; text-align: center; }
 .number-row { display: flex; background: var(--mat); border-radius: 12px; overflow: hidden; }
+.card .number-row { background: var(--floor); }
 .number-row button { width: 48px; min-height: 56px; flex: none; padding: 0; font-size: 26px; border-radius: 0; }
 .number input { flex: 1; width: 0; min-width: 0; min-height: 56px; border: 0; background: none; color: inherit; font: 800 26px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-align: center; padding: 0; }
 .number input::placeholder { color: var(--chalk); opacity: 1; }
@@ -125,6 +127,7 @@ dialog { border: 0; padding: 0; color: inherit; background: var(--floor); width:
 dialog::backdrop { background: #000a; }
 .sheet { padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); display: grid; gap: var(--gap); }
 .sheet header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.sheet h2:focus { outline: 0; }
 .options { display: grid; gap: 6px; }
 .options button { justify-content: space-between; text-align: left; gap: 12px; min-height: 56px; background: var(--mat); padding: 8px 14px; }
 .options em { color: var(--dust); font-size: 14px; font-weight: 500; text-align: right; }

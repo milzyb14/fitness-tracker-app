@@ -149,7 +149,7 @@ function Lift({ data, se, next }: { data: Data; se: SessionExercise; next: { lab
           <div className="dock-body">
             {target.technique && !sets.some((s) => s.kind === target.technique) && (
               <button className="wide" onClick={() => setExtra(target.technique)}>
-                {target.technique === 'rest-pause' ? 'Add rest-pause: 15 sec, then more reps' : 'Add drop set: no rest, go lighter'}
+                {target.technique === 'rest-pause' ? 'Add rest-pause set after 15 sec' : 'Add drop set now, go lighter'}
               </button>
             )}
             {next && <button className="primary" onClick={next.onNext}>Next: {next.label}</button>}

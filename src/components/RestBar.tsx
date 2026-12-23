@@ -11,7 +11,9 @@ export function RestBar() {
   const timer = useLiveQuery(() => db.local.get('rest'))
   const now = useNow(250)
   const alerted = useRef(0)
-  const left = timer ? Math.max(0, Math.ceil((timer.endsAt - now) / 1000)) : 0
+  // `now` can lag by one tick, so round to the nearest second rather than up (no "2:01"),
+  // but never show zero before the rest has really ended.
+  const left = timer && now < timer.endsAt ? Math.max(1, Math.round((timer.endsAt - now) / 1000)) : 0
 
   useEffect(() => {
     if (!timer || now < timer.endsAt || alerted.current === timer.endsAt) return
